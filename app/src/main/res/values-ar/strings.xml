@@ -1,0 +1,11 @@
+<resources>
+    <string name="app_name">AlertPDF</string>
+    <string name="continue_reading">كمّل القراءة</string>
+    <string name="reading_progress">%1$d%% • الباقي %2$d صفحة</string>
+    <string name="tab_library">مكتبتي</string>
+    <string name="tab_reminders">التنبيهات</string>
+    <string name="tab_settings">الإعدادات</string>
+    <string name="test_book">كتاب تجريبي %1$d</string>
+    <string name="test_details">تفاصيل الكتاب رقم %1$d</string>
+    <string name="test_counter">العداد: %1$d</string>
+</resources>

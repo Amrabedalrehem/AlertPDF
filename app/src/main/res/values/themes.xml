@@ -1,5 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
 
-    <style name="Theme.AlertPDF" parent="android:Theme.Material.Light.NoActionBar" />
+    <!-- Android Theme -->
+    <style name="Theme.AlertPDF" parent="android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowActionModeOverlay">true</item>
+        <item name="android:colorAccent">#1F108E</item>
+    </style>
+
+    <!-- Splash Screen Theme -->
+    <style name="Theme.AlertPDF.Splash" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/splash_background</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_splash_logo</item>
+        <item name="postSplashScreenTheme">@style/Theme.AlertPDF</item>
+    </style>
+
 </resources>

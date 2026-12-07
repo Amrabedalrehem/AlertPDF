@@ -1,0 +1,36 @@
+package com.reading.alertpdf.core.common.di
+
+import android.content.Context
+import androidx.room3.Room
+import androidx.sqlite.driver.bundled.BundledSQLiteDriver
+import com.reading.alertpdf.core.common.di.IoDispatcher
+import com.reading.alertpdf.core.database.AppDatabase
+import com.reading.alertpdf.feature.library.data.local.BookDao
+import dagger.Module
+import dagger.Provides
+import dagger.hilt.InstallIn
+import dagger.hilt.android.qualifiers.ApplicationContext
+import dagger.hilt.components.SingletonComponent
+import javax.inject.Singleton
+import kotlinx.coroutines.CoroutineDispatcher
+
+@Module
+@InstallIn(SingletonComponent::class)
+internal object DatabaseModule {
+
+     @Provides
+    @Singleton
+    fun provideDatabase(
+        @ApplicationContext context: Context,
+        @IoDispatcher dispatcher: CoroutineDispatcher
+    ): AppDatabase = Room.databaseBuilder<AppDatabase>(
+        context = context,
+        name = context.getDatabasePath("alertpdf.db").absolutePath
+    )
+        .setDriver(BundledSQLiteDriver())
+        .setQueryCoroutineContext(dispatcher)
+        .build()
+
+    @Provides
+    fun provideBookDao(database: AppDatabase): BookDao = database.bookDao()
+}

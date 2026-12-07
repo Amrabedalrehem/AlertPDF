@@ -1,8 +1,15 @@
 package com.reading.alertpdf.feature.library.domain.repository
 
+import com.reading.alertpdf.core.common.result.AppResult
+import com.reading.alertpdf.feature.library.domain.model.AddBookError
 import com.reading.alertpdf.feature.library.domain.model.Book
 import kotlinx.coroutines.flow.Flow
 
 internal interface BookRepository {
+
     fun observeBooks(): Flow<List<Book>>
+
+    suspend fun addBook(sourceUri: String): AppResult<Unit, AddBookError>
+
+    suspend fun deleteBook(bookId: Long)
 }

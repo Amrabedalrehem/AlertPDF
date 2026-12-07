@@ -31,4 +31,21 @@
     <string name="onboarding_sample_daily_goal_value">14 صفحة / يوم</string>
     <string name="onboarding_notification_note">اسمح بالإشعارات عند البدء حتى تصلك تنبيهات السطور المظلّلة في موعدها بدقة.</string>
     <string name="onboarding_save_error">تعذر الحفظ، حاول مرة تانية</string>
+    <string name="library_add_pdf">إضافة PDF</string>
+    <string name="library_empty_title">مكتبتك جاهزة لأول ملف</string>
+    <string name="library_empty_body">أضف ملف PDF من جهازك وابدأ القراءة وتتبّع تقدمك.</string>
+    <string name="library_empty_action">إضافة أول ملف</string>
+    <string name="library_error_title">تعذر تحميل المكتبة</string>
+    <string name="library_retry">إعادة المحاولة</string>
+    <string name="library_book_details">التفاصيل</string>
+    <string name="library_book_menu">المزيد</string>
+    <string name="library_delete">حذف</string>
+    <string name="library_delete_title">حذف الكتاب؟</string>
+    <string name="library_delete_message">سيتم حذف «%1$s» ونسخته من التطبيق. ملفك الأصلي لن يتأثر.</string>
+    <string name="library_cancel">إلغاء</string>
+    <string name="library_add_error_unreadable">تعذر قراءة الملف. تأكد إنه ملف PDF سليم.</string>
+    <string name="library_add_error_password">الملفات المحمية بكلمة مرور غير مدعومة حالياً.</string>
+    <string name="library_add_error_storage">المساحة لا تكفي لإضافة الملف.</string>
+    <string name="library_add_error_unknown">حدث خطأ. حاول مرة أخرى.</string>
+
 </resources>

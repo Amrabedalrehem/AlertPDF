@@ -31,4 +31,20 @@
     <string name="onboarding_sample_daily_goal_value">14 pages / day</string>
     <string name="onboarding_notification_note">Allow notifications when you start so you receive highlighted-line alerts accurately on time.</string>
     <string name="onboarding_save_error">Could not save, please try again</string>
+    <string name="library_add_pdf">Add PDF</string>
+    <string name="library_empty_title">Your library is ready for your first file</string>
+    <string name="library_empty_body">Add a PDF from your device to start reading and tracking your progress.</string>
+    <string name="library_empty_action">Add your first file</string>
+    <string name="library_error_title">Couldn\'t load your library</string>
+    <string name="library_retry">Try again</string>
+    <string name="library_book_details">Details</string>
+    <string name="library_book_menu">More options</string>
+    <string name="library_delete">Delete</string>
+    <string name="library_delete_title">Delete this book?</string>
+    <string name="library_delete_message">\"%1$s\" and its copy in the app will be deleted. Your original file won\'t be affected.</string>
+    <string name="library_cancel">Cancel</string>
+    <string name="library_add_error_unreadable">Couldn\'t read this file. Make sure it\'s a valid PDF.</string>
+    <string name="library_add_error_password">Password-protected files aren\'t supported yet.</string>
+    <string name="library_add_error_storage">Not enough storage space to add this file.</string>
+    <string name="library_add_error_unknown">Something went wrong. Please try again.</string>
 </resources>

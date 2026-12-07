@@ -10,6 +10,7 @@ import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.ui.NavDisplay
 import com.reading.alertpdf.feature.library.presentation.library.LibraryScreen
 import com.reading.alertpdf.feature.library.presentation.details.BookDetailsScreen
+import com.reading.alertpdf.feature.library.presentation.library.LibraryRoute
 import com.reading.alertpdf.feature.reminders.presentation.reminders.RemindersScreen
 import com.reading.alertpdf.feature.settings.presentation.settings.SettingsScreen
 import com.reading.alertpdf.navigation.AppRoute
@@ -24,11 +25,7 @@ internal fun MainScreen(modifier: Modifier = Modifier) {
     val entries = navigation.toEntries(
         entryProvider<NavKey> {
             entry<AppRoute.Library> {
-                LibraryScreen(
-                    onBookClick = {
-                        navigation.navigate(AppRoute.BookDetails(it))
-                    }
-                )
+                LibraryRoute(onBookClick = { navigation.navigate(AppRoute.BookDetails(it)) })
             }
             entry<AppRoute.BookDetails> {
                 BookDetailsScreen(it.bookId)

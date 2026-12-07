@@ -8,4 +8,27 @@
     <string name="test_book">Sample Book %1$d</string>
     <string name="test_details">Details for book #%1$d</string>
     <string name="test_counter">Counter: %1$d</string>
+    <string name="onboarding_skip">Skip</string>
+    <string name="onboarding_next">Next</string>
+    <string name="onboarding_start">Get started</string>
+    <string name="onboarding_title_1">Highlight &amp; set a reminder</string>
+    <string name="onboarding_body_1">Highlight any key line inside your PDF and schedule a reminder at the right time to review it.</string>
+    <string name="onboarding_sample_book_title">Artificial Intelligence Basics</string>
+    <string name="onboarding_sample_page">p. 112</string>
+    <string name="onboarding_sample_quote_1">“The A* algorithm finds the shortest path when an admissible heuristic function is provided.”</string>
+    <string name="onboarding_sample_reminder_time">Tomorrow • 06:00 PM</string>
+    <string name="onboarding_title_2">Jump back to the exact line</string>
+    <string name="onboarding_body_2">One tap on the notification opens the exact page and highlighted line directly without searching or distraction.</string>
+    <string name="onboarding_sample_notification_header">AlertPDF • Now</string>
+    <string name="onboarding_sample_quote_2">“The A* algorithm finds the shortest path...”</string>
+    <string name="onboarding_sample_line_location">Highlighted line position</string>
+    <string name="onboarding_title_3">Track your progress</string>
+    <string name="onboarding_body_3">Know your completion percentage, remaining pages, and daily pages needed before your exam date.</string>
+    <string name="onboarding_sample_progress_percent">40%</string>
+    <string name="onboarding_sample_remaining_label">Remaining</string>
+    <string name="onboarding_sample_remaining_value">168 pages</string>
+    <string name="onboarding_sample_daily_goal_label">Daily goal</string>
+    <string name="onboarding_sample_daily_goal_value">14 pages / day</string>
+    <string name="onboarding_notification_note">Allow notifications when you start so you receive highlighted-line alerts accurately on time.</string>
+    <string name="onboarding_save_error">Could not save, please try again</string>
 </resources>

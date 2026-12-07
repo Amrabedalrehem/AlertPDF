@@ -8,4 +8,27 @@
     <string name="test_book">كتاب تجريبي %1$d</string>
     <string name="test_details">تفاصيل الكتاب رقم %1$d</string>
     <string name="test_counter">العداد: %1$d</string>
+    <string name="onboarding_skip">تخطي</string>
+    <string name="onboarding_next">التالي</string>
+    <string name="onboarding_start">ابدأ</string>
+    <string name="onboarding_title_1">ظلّل واضبط تنبيه</string>
+    <string name="onboarding_body_1">ظلّل أي سطر مهم داخل ملف الـ PDF واضبط له تذكيراً في الوقت المناسب للمراجعة.</string>
+    <string name="onboarding_sample_book_title">مبادئ الذكاء الاصطناعي</string>
+    <string name="onboarding_sample_page">ص 112</string>
+    <string name="onboarding_sample_quote_1">«تُستخدم خوارزمية A* لإيجاد أقصر مسار عند توفر دالة إرشادية مقبولة.»</string>
+    <string name="onboarding_sample_reminder_time">بكرة • 06:00 م</string>
+    <string name="onboarding_title_2">ارجع لنفس السطر</string>
+    <string name="onboarding_body_2">ضغطة واحدة على الإشعار تفتح الصفحة والسطر المظلّل مباشرة دون بحث أو تشتيت.</string>
+    <string name="onboarding_sample_notification_header">AlertPDF • الآن</string>
+    <string name="onboarding_sample_quote_2">«تُستخدم خوارزمية A* لإيجاد أقصر مسار...»</string>
+    <string name="onboarding_sample_line_location">موضع السطر المظلّل</string>
+    <string name="onboarding_title_3">تابع وصلت فين</string>
+    <string name="onboarding_body_3">اعرف نسبة إنجازك، الصفحات المتبقية، وعدد الصفحات اليومي المطلوب قبل موعد الامتحان.</string>
+    <string name="onboarding_sample_progress_percent">40%</string>
+    <string name="onboarding_sample_remaining_label">المتبقي</string>
+    <string name="onboarding_sample_remaining_value">168 صفحة</string>
+    <string name="onboarding_sample_daily_goal_label">الهدف اليومي</string>
+    <string name="onboarding_sample_daily_goal_value">14 صفحة / يوم</string>
+    <string name="onboarding_notification_note">اسمح بالإشعارات عند البدء حتى تصلك تنبيهات السطور المظلّلة في موعدها بدقة.</string>
+    <string name="onboarding_save_error">تعذر الحفظ، حاول مرة تانية</string>
 </resources>

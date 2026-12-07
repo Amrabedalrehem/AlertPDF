@@ -12,6 +12,7 @@ import com.reading.alertpdf.core.designsystem.component.ReadingProgress
   import com.reading.alertpdf.feature.library.domain.model.Book
 import com.reading.alertpdf.core.designsystem.theme.AlertPDFTheme
 import com.reading.alertpdf.ui.theme.Dimens
+import kotlin.time.Instant
 
 @Composable
 internal fun BookCard(book: Book, onContinueClick: () -> Unit, modifier: Modifier = Modifier) {
@@ -24,13 +25,5 @@ internal fun BookCard(book: Book, onContinueClick: () -> Unit, modifier: Modifie
             ReadingProgress(book.progress, book.remainingPages)
             AppButton(stringResource(R.string.continue_reading), onContinueClick)
         }
-    }
-}
-
-@Preview(locale = "ar", showBackground = true)
-@Composable
-private fun BookCardPreview() {
-    AlertPDFTheme {
-        BookCard(Book(1, "مبادئ الذكاء الاصطناعي", 300, 120), onContinueClick = {})
     }
 }

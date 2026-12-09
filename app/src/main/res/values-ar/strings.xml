@@ -53,4 +53,48 @@
     <string name="reader_page_of">صفحة %1$d من %2$d</string>
     <string name="reader_confirm">وصلت هنا</string>
     <string name="reader_confirmed">تم تسجيل وصولك للصفحة %1$d</string>
+    <string name="details_back">رجوع</string>
+    <string name="details_plan_title">خطة القراءة</string>
+    <string name="details_target_label">تاريخ الانتهاء: %1$s</string>
+    <string name="details_target_none">لم تحدد تاريخ انتهاء بعد</string>
+    <string name="details_set_target">حدد تاريخ الانتهاء</string>
+    <string name="details_edit_target">تعديل</string>
+    <string name="details_clear_target">إزالة</string>
+    <string name="details_finished">خلصت الكتاب 🎉</string>
+    <string name="details_date_confirm">تأكيد</string>
+    <string name="details_date_in_past">لا يمكن اختيار تاريخ قبل اليوم.</string>
+    <string name="details_not_found">لم يتم العثور على الكتاب.</string>
+
+    <plurals name="details_page_count">
+        <item quantity="zero">%d صفحة</item>
+        <item quantity="one">صفحة واحدة</item>
+        <item quantity="two">صفحتان</item>
+        <item quantity="few">%d صفحات</item>
+        <item quantity="many">%d صفحة</item>
+        <item quantity="other">%d صفحة</item>
+    </plurals>
+    <plurals name="details_pages_per_day">
+        <item quantity="zero">الهدف اليومي: %d صفحة</item>
+        <item quantity="one">الهدف اليومي: صفحة واحدة</item>
+        <item quantity="two">الهدف اليومي: صفحتان</item>
+        <item quantity="few">الهدف اليومي: %d صفحات</item>
+        <item quantity="many">الهدف اليومي: %d صفحة</item>
+        <item quantity="other">الهدف اليومي: %d صفحة</item>
+    </plurals>
+    <plurals name="details_days_left">
+        <item quantity="zero">متبقي %d يوم</item>
+        <item quantity="one">متبقي يوم واحد</item>
+        <item quantity="two">متبقي يومان</item>
+        <item quantity="few">متبقي %d أيام</item>
+        <item quantity="many">متبقي %d يومًا</item>
+        <item quantity="other">متبقي %d يوم</item>
+    </plurals>
+    <plurals name="details_overdue">
+        <item quantity="zero">التاريخ فات بـ %d يوم</item>
+        <item quantity="one">التاريخ فات بيوم واحد</item>
+        <item quantity="two">التاريخ فات بيومين</item>
+        <item quantity="few">التاريخ فات بـ %d أيام</item>
+        <item quantity="many">التاريخ فات بـ %d يومًا</item>
+        <item quantity="other">التاريخ فات بـ %d يوم</item>
+    </plurals>
 </resources>

@@ -53,4 +53,32 @@
     <string name="reader_page_of">Page %1$d of %2$d</string>
     <string name="reader_confirm">I\'m here</string>
     <string name="reader_confirmed">Progress saved: page %1$d</string>
+    <string name="details_back">Back</string>
+    <string name="details_plan_title">Reading plan</string>
+    <string name="details_target_label">Finish by: %1$s</string>
+    <string name="details_target_none">No finish date set yet</string>
+    <string name="details_set_target">Set finish date</string>
+    <string name="details_edit_target">Edit</string>
+    <string name="details_clear_target">Remove</string>
+    <string name="details_finished">You finished this book 🎉</string>
+    <string name="details_date_confirm">OK</string>
+    <string name="details_date_in_past">You can\'t pick a date before today.</string>
+    <string name="details_not_found">Couldn\'t find this book.</string>
+
+    <plurals name="details_page_count">
+        <item quantity="one">%d page</item>
+        <item quantity="other">%d pages</item>
+    </plurals>
+    <plurals name="details_pages_per_day">
+        <item quantity="one">Daily goal: %d page</item>
+        <item quantity="other">Daily goal: %d pages</item>
+    </plurals>
+    <plurals name="details_days_left">
+        <item quantity="one">%d day left</item>
+        <item quantity="other">%d days left</item>
+    </plurals>
+    <plurals name="details_overdue">
+        <item quantity="one">%d day overdue</item>
+        <item quantity="other">%d days overdue</item>
+    </plurals>
 </resources>

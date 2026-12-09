@@ -9,6 +9,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.ui.NavDisplay
+import com.reading.alertpdf.feature.library.presentation.details.BookDetailsRoute
 import com.reading.alertpdf.feature.library.presentation.details.BookDetailsScreen
 import com.reading.alertpdf.feature.library.presentation.library.LibraryRoute
 import com.reading.alertpdf.feature.reader.presentation.ReaderActivity
@@ -32,8 +33,13 @@ internal fun MainScreen(modifier: Modifier = Modifier) {
                     onContinueClick = { context.startActivity(ReaderActivity.intent(context, it)) },
                 )
             }
-            entry<AppRoute.BookDetails> {
-                BookDetailsScreen(it.bookId)
+            entry<AppRoute.BookDetails> { key ->
+                val context = LocalContext.current
+                BookDetailsRoute(
+                    bookId = key.bookId,
+                    onBack = { navigation.goBack() },
+                    onOpenReader = { context.startActivity(ReaderActivity.intent(context, it)) }
+                )
             }
 
             entry<AppRoute.Reminders> {

@@ -27,4 +27,11 @@ internal interface BookDao {
 
     @Query("UPDATE books SET confirmedPage = :page, lastReadAt = :readAt WHERE id = :bookId")
     suspend fun updateConfirmedPage(bookId: Long, page: Int, readAt: Long)
+
+    @Query("SELECT * FROM books WHERE id = :bookId")
+    fun observeById(bookId: Long): Flow<BookEntity?>
+
+    @Query("UPDATE books SET targetEpochDay = :epochDay WHERE id = :bookId")
+    suspend fun updateTargetDate(bookId: Long, epochDay: Long?)
+
 }

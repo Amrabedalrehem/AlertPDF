@@ -15,6 +15,7 @@ import kotlinx.coroutines.flow.map
 import javax.inject.Inject
 import kotlin.coroutines.cancellation.CancellationException
 import androidx.core.net.toUri
+import java.time.LocalDate
 
 
 internal class BookRepositoryImpl @Inject constructor(
@@ -55,5 +56,11 @@ internal class BookRepositoryImpl @Inject constructor(
         }
     override suspend fun updateConfirmedPage(bookId: Long, page: Int) {
         bookDao.updateConfirmedPage(bookId, page, System.currentTimeMillis())
+    }
+    override fun observeBook(bookId: Long): Flow<Book?> =
+        bookDao.observeById(bookId).map { it?.toDomain() }
+
+    override suspend fun setTargetDate(bookId: Long, date: LocalDate?) {
+        bookDao.updateTargetDate(bookId, date?.toEpochDay())
     }
 }

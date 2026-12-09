@@ -4,9 +4,12 @@ import com.reading.alertpdf.core.common.result.AppResult
 import com.reading.alertpdf.feature.library.domain.model.AddBookError
 import com.reading.alertpdf.feature.library.domain.model.Book
 import kotlinx.coroutines.flow.Flow
+import java.time.LocalDate
 
 internal interface BookRepository {
 
+    fun observeBook(bookId: Long): Flow<Book?>
+    suspend fun setTargetDate(bookId: Long, date: LocalDate?)
     fun observeBooks(): Flow<List<Book>>
 
     suspend fun getBook(bookId: Long): Book?

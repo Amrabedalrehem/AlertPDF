@@ -38,7 +38,7 @@ internal class LibraryViewModel @Inject constructor(
                 if (!_state.value.isAdding) send(LibraryEffect.OpenPdfPicker)
             is LibraryIntent.PdfPicked -> intent.uri?.let(::add)
             is LibraryIntent.BookClicked -> send(LibraryEffect.NavigateToDetails(intent.bookId))
-            is LibraryIntent.ContinueClicked -> send(LibraryEffect.NavigateToDetails(intent.bookId))
+            is LibraryIntent.ContinueClicked -> send(LibraryEffect.OpenReader(intent.bookId))
             is LibraryIntent.DeleteClicked -> _state.update { it.copy(pendingDeleteId = intent.bookId) }
             LibraryIntent.DeleteConfirmed -> confirmDelete()
             LibraryIntent.DeleteDismissed -> _state.update { it.copy(pendingDeleteId = null) }

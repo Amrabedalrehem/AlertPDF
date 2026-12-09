@@ -21,4 +21,10 @@ internal interface BookDao {
 
     @Query("DELETE FROM books WHERE id = :id")
     suspend fun deleteById(id: Long)
+
+    @Query("UPDATE books SET lastOpenedPage = :page, lastReadAt = :readAt WHERE id = :bookId")
+    suspend fun updateLastOpened(bookId: Long, page: Int, readAt: Long)
+
+    @Query("UPDATE books SET confirmedPage = :page, lastReadAt = :readAt WHERE id = :bookId")
+    suspend fun updateConfirmedPage(bookId: Long, page: Int, readAt: Long)
 }

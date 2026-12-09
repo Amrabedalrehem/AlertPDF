@@ -25,5 +25,6 @@ internal sealed interface LibraryIntent {
 internal sealed interface LibraryEffect {
     data object OpenPdfPicker : LibraryEffect
     data class NavigateToDetails(val bookId: Long) : LibraryEffect
+    data class OpenReader(val bookId: Long) : LibraryEffect
     data class ShowAddError(val error: AddBookError) : LibraryEffect
 }

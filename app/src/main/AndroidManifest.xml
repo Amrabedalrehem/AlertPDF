@@ -24,6 +24,10 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+        <activity
+            android:name=".feature.reader.presentation.ReaderActivity"
+            android:exported="false"
+            android:theme="@style/Theme.AlertPDF.Reader" />
     </application>
 
 </manifest>

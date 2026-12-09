@@ -47,5 +47,10 @@
     <string name="library_add_error_password">الملفات المحمية بكلمة مرور غير مدعومة حالياً.</string>
     <string name="library_add_error_storage">المساحة لا تكفي لإضافة الملف.</string>
     <string name="library_add_error_unknown">حدث خطأ. حاول مرة أخرى.</string>
-
+    <string name="reader_error_not_found">تعذر العثور على الكتاب.</string>
+    <string name="reader_error_load">تعذر فتح الملف.</string>
+    <string name="reader_back">رجوع</string>
+    <string name="reader_page_of">صفحة %1$d من %2$d</string>
+    <string name="reader_confirm">وصلت هنا</string>
+    <string name="reader_confirmed">تم تسجيل وصولك للصفحة %1$d</string>
 </resources>

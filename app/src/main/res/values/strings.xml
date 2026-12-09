@@ -47,4 +47,10 @@
     <string name="library_add_error_password">Password-protected files aren\'t supported yet.</string>
     <string name="library_add_error_storage">Not enough storage space to add this file.</string>
     <string name="library_add_error_unknown">Something went wrong. Please try again.</string>
+    <string name="reader_error_not_found">Couldn\'t find this book.</string>
+    <string name="reader_error_load">Couldn\'t open this file.</string>
+    <string name="reader_back">Back</string>
+    <string name="reader_page_of">Page %1$d of %2$d</string>
+    <string name="reader_confirm">I\'m here</string>
+    <string name="reader_confirmed">Progress saved: page %1$d</string>
 </resources>

@@ -3,14 +3,15 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.ui.NavDisplay
-import com.reading.alertpdf.feature.library.presentation.library.LibraryScreen
 import com.reading.alertpdf.feature.library.presentation.details.BookDetailsScreen
 import com.reading.alertpdf.feature.library.presentation.library.LibraryRoute
+import com.reading.alertpdf.feature.reader.presentation.ReaderActivity
 import com.reading.alertpdf.feature.reminders.presentation.reminders.RemindersScreen
 import com.reading.alertpdf.feature.settings.presentation.settings.SettingsScreen
 import com.reading.alertpdf.navigation.AppRoute
@@ -25,7 +26,11 @@ internal fun MainScreen(modifier: Modifier = Modifier) {
     val entries = navigation.toEntries(
         entryProvider<NavKey> {
             entry<AppRoute.Library> {
-                LibraryRoute(onBookClick = { navigation.navigate(AppRoute.BookDetails(it)) })
+                val context = LocalContext.current
+                LibraryRoute(
+                    onBookClick = { navigation.navigate(AppRoute.BookDetails(it)) },
+                    onContinueClick = { context.startActivity(ReaderActivity.intent(context, it)) },
+                )
             }
             entry<AppRoute.BookDetails> {
                 BookDetailsScreen(it.bookId)

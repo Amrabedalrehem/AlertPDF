@@ -25,11 +25,18 @@ internal class BookRepositoryImpl @Inject constructor(
     override fun observeBooks(): Flow<List<Book>> =
         bookDao.observeAll().map { entities -> entities.map { it.toDomain() } }
 
+    override suspend fun getBook(bookId: Long): Book? =
+        bookDao.getById(bookId)?.toDomain()
+
     override suspend fun addBook(sourceUri: String): AppResult<Unit, AddBookError> =
         when (val imported = pdfStorage.import(sourceUri.toUri())) {
             is AppResult.Failure -> imported
             is AppResult.Success -> save(imported.value)
         }
+
+    override suspend fun saveLastOpenedPage(bookId: Long, page: Int) {
+        bookDao.updateLastOpened(bookId, page, System.currentTimeMillis())
+    }
 
     override suspend fun deleteBook(bookId: Long) {
         val book = bookDao.getById(bookId) ?: return
@@ -46,4 +53,7 @@ internal class BookRepositoryImpl @Inject constructor(
             if (e is CancellationException) throw e
             AppResult.Failure(AddBookError.Unknown)
         }
+    override suspend fun updateConfirmedPage(bookId: Long, page: Int) {
+        bookDao.updateConfirmedPage(bookId, page, System.currentTimeMillis())
+    }
 }

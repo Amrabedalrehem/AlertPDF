@@ -1,0 +1,120 @@
+package com.reading.alertpdf.feature.reader.presentation
+
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.os.Bundle
+import android.view.ViewGroup
+import android.widget.LinearLayout
+import android.widget.Toast
+import androidx.activity.viewModels
+import androidx.appcompat.app.AppCompatActivity
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.platform.ComposeView
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.fragment.app.FragmentContainerView
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
+import com.reading.alertpdf.R
+import com.reading.alertpdf.core.designsystem.theme.AlertPDFTheme
+import com.reading.alertpdf.feature.reader.presentation.components.ReaderTopBar
+import dagger.hilt.android.AndroidEntryPoint
+import java.io.File
+import kotlinx.coroutines.launch
+
+@AndroidEntryPoint
+class ReaderActivity : AppCompatActivity() {
+
+    private val viewModel: ReaderViewModel by viewModels()
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+
+        val topBar = ComposeView(this).apply {
+            setContent {
+                AlertPDFTheme {
+                    val state by viewModel.state.collectAsStateWithLifecycle()
+                    state.book?.let { book ->
+                        ReaderTopBar(
+                            title = book.title,
+                            currentPage = state.currentPage + 1,
+                            pageCount = book.pageCount,
+                            confirmedPage = book.confirmedPage,
+                            onBackClick = ::finish,
+                            onConfirmClick = { viewModel.onIntent(ReaderIntent.ConfirmClicked) }
+                        )
+                    }
+                }
+            }
+        }
+        val container = FragmentContainerView(this).apply { id = R.id.reader_container }
+
+        val root = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            addView(
+                topBar,
+                LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+            )
+            addView(container, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
+        }
+        ViewCompat.setOnApplyWindowInsetsListener(root) { view, insets ->
+            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+            view.setPadding(bars.left, bars.top, bars.right, bars.bottom)
+            insets
+        }
+        setContentView(root)
+
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                launch { viewModel.state.collect(::render) }
+                launch {
+                    viewModel.effect.collect { effect ->
+                        when (effect) {
+                            is ReaderEffect.PageConfirmed -> Toast.makeText(
+                                this@ReaderActivity,
+                                getString(R.string.reader_confirmed, effect.page),
+                                Toast.LENGTH_SHORT
+                            ).show()
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private fun render(state: ReaderState) {
+        if (state.notFound) {
+            fail(R.string.reader_error_not_found)
+            return
+        }
+        val book = state.book ?: return
+
+        val fragment = supportFragmentManager.findFragmentById(R.id.reader_container) as? ReaderPdfFragment
+            ?: ReaderPdfFragment().also { created ->
+                supportFragmentManager.beginTransaction()
+                    .replace(R.id.reader_container, created)
+                    .commitNow()
+                created.open(Uri.fromFile(File(book.filePath)), book.lastOpenedPage)
+            }
+        fragment.onPageChanged = { viewModel.onIntent(ReaderIntent.PageChanged(it)) }
+        fragment.onLoadFailed = { fail(R.string.reader_error_load) }
+    }
+
+    private fun fail(messageRes: Int) {
+        Toast.makeText(this, messageRes, Toast.LENGTH_LONG).show()
+        finish()
+    }
+
+    override fun onStop() {
+        viewModel.onIntent(ReaderIntent.Stopped)
+        super.onStop()
+    }
+
+    companion object {
+        fun intent(context: Context, bookId: Long): Intent =
+            Intent(context, ReaderActivity::class.java).putExtra(EXTRA_BOOK_ID, bookId)
+    }
+}

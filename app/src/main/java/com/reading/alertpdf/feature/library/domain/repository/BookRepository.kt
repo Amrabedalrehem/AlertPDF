@@ -9,7 +9,12 @@ internal interface BookRepository {
 
     fun observeBooks(): Flow<List<Book>>
 
+    suspend fun getBook(bookId: Long): Book?
+
     suspend fun addBook(sourceUri: String): AppResult<Unit, AddBookError>
 
+    suspend fun saveLastOpenedPage(bookId: Long, page: Int)
+
     suspend fun deleteBook(bookId: Long)
+    suspend fun updateConfirmedPage(bookId: Long, page: Int)
 }

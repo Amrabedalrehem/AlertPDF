@@ -30,6 +30,7 @@ import java.time.Instant
 @Composable
 internal fun LibraryRoute(
     onBookClick: (Long) -> Unit,
+    onContinueClick: (Long) -> Unit,
     modifier: Modifier = Modifier,
     viewModel: LibraryViewModel = hiltViewModel()
 ) {
@@ -37,6 +38,7 @@ internal fun LibraryRoute(
     val snackbarHostState = remember { SnackbarHostState() }
     val context = LocalContext.current
     val currentOnBookClick by rememberUpdatedState(onBookClick)
+    val currentOnContinueClick by rememberUpdatedState(onContinueClick)
     val lifecycleOwner = LocalLifecycleOwner.current
 
     val pdfPicker =
@@ -50,6 +52,7 @@ internal fun LibraryRoute(
                 when (effect) {
                     LibraryEffect.OpenPdfPicker -> pdfPicker.launch(arrayOf("application/pdf"))
                     is LibraryEffect.NavigateToDetails -> currentOnBookClick(effect.bookId)
+                    is LibraryEffect.OpenReader -> currentOnContinueClick(effect.bookId)
                     is LibraryEffect.ShowAddError ->
                         snackbarHostState.showSnackbar(context.getString(effect.error.toMessageRes()))
                 }

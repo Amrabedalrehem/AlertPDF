@@ -111,4 +111,10 @@
     <string name="highlight_color_pink">وردي</string>
     <string name="highlight_color_orange">برتقالي</string>
     <string name="highlight_color_purple">بنفسجي</string>
+    <string name="reader_highlight_manage_title">التظليل</string>
+    <string name="reader_highlight_change_color">تغيير اللون</string>
+    <string name="reader_highlight_delete">حذف التظليل</string>
+    <string name="reader_highlight_delete_title">حذف التظليل؟</string>
+    <string name="reader_highlight_delete_message">سيتم حذف هذا التظليل فقط. الكتاب لن يتأثر.</string>
+    <string name="reader_close">إغلاق</string>
 </resources>

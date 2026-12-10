@@ -4,6 +4,7 @@ import android.graphics.RectF
 import android.net.Uri
 import android.util.Log
 import android.util.SparseArray
+import androidx.core.util.size
 import androidx.pdf.ExperimentalPdfApi
 import androidx.pdf.Highlight
 import androidx.pdf.PdfDocument
@@ -16,7 +17,6 @@ import com.reading.alertpdf.R
 import com.reading.alertpdf.feature.highlight.domain.model.BookHighlight
 import com.reading.alertpdf.feature.highlight.domain.model.HighlightRect
 import com.reading.alertpdf.feature.highlight.presentation.overlayArgb
-import androidx.core.util.size
 
 @OptIn(ExperimentalPdfApi::class)
 class ReaderPdfFragment : PdfViewerFragment() {
@@ -25,7 +25,7 @@ class ReaderPdfFragment : PdfViewerFragment() {
     var onLoadFailed: (() -> Unit)? = null
     internal var onHighlightRequested: ((String, List<HighlightRect>) -> Unit)? = null
 
-     private var readerPdfView: PdfView? = null
+    private var readerPdfView: PdfView? = null
     private var pageToRestore: Int? = null
     private var restored = false
     private var contentLoaded = false
@@ -44,10 +44,33 @@ class ReaderPdfFragment : PdfViewerFragment() {
         applyHighlights()
     }
 
+
+    internal fun highlightIdAt(screenX: Float, screenY: Float): Long? {
+        val view = readerPdfView ?: return null
+        val location = IntArray(2)
+        view.getLocationOnScreen(location)
+        val x = screenX - location[0]
+        val y = screenY - location[1]
+        if (x < 0f || y < 0f || x > view.width || y > view.height) return null
+
+        val point = view.viewToPdfPoint(x, y) ?: return null
+        val hit = highlights
+            .filter { item ->
+                item.rects.any { r ->
+                    r.page == point.pageNum &&
+                            point.x in (r.left - HIT_SLOP)..(r.right + HIT_SLOP) &&
+                            point.y in (r.top - HIT_SLOP)..(r.bottom + HIT_SLOP)
+                }
+            }
+            .maxByOrNull { it.createdAt }
+        Log.d(TAG, "TAP page=${point.pageNum} x=${point.x} y=${point.y} hit=${hit?.id}")
+        return hit?.id
+    }
+
     override fun onPdfViewCreated(pdfView: PdfView) {
         super.onPdfViewCreated(pdfView)
         this.readerPdfView = pdfView
-         isToolboxVisible = false
+        isToolboxVisible = false
 
         pdfView.addOnFirstContentLoadListener(PdfView.OnFirstContentLoadListener {
             pageToRestore?.takeIf { it > 0 }?.let { pdfView.scrollToPage(it) }
@@ -121,7 +144,7 @@ class ReaderPdfFragment : PdfViewerFragment() {
         )
     }
 
-     private fun dominantPage(view: PdfView, fallback: Int, locations: SparseArray<RectF>): Int {
+    private fun dominantPage(view: PdfView, fallback: Int, locations: SparseArray<RectF>): Int {
         val readingLine = view.height * READING_LINE_FRACTION
         for (i in 0 until locations.size) {
             val rect = locations.valueAt(i)
@@ -142,5 +165,7 @@ class ReaderPdfFragment : PdfViewerFragment() {
     private companion object {
         const val TAG = "Reader"
         const val READING_LINE_FRACTION = 0.25f
+
+         const val HIT_SLOP = 3f
     }
 }

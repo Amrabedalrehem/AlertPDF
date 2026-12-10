@@ -3,6 +3,7 @@ package com.reading.alertpdf.feature.library.presentation.library
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.reading.alertpdf.core.common.result.AppResult
+import com.reading.alertpdf.feature.library.domain.model.AddBookResult
 import com.reading.alertpdf.feature.library.domain.usecase.AddBookUseCase
 import com.reading.alertpdf.feature.library.domain.usecase.DeleteBookUseCase
 import com.reading.alertpdf.feature.library.domain.usecase.ObserveBooksUseCase
@@ -64,7 +65,13 @@ internal class LibraryViewModel @Inject constructor(
         viewModelScope.launch {
             val result = addBook(uri)
             _state.update { it.copy(isAdding = false) }
-            if (result is AppResult.Failure) _effect.send(LibraryEffect.ShowAddError(result.error))
+            when (result) {
+                is AppResult.Success -> when (val added = result.value) {
+                    AddBookResult.Added -> Unit
+                    is AddBookResult.AlreadyExists -> _effect.send(LibraryEffect.OpenReader(added.bookId))
+                }
+                is AppResult.Failure -> _effect.send(LibraryEffect.ShowAddError(result.error))
+            }
         }
     }
 

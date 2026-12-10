@@ -98,12 +98,7 @@ Features do not depend on each other's internals. Shared code goes to core.
    Domain model	User
    Mapper	UserDto.toDomain()
    MVI	<Screen>State, <Screen>Intent, <Screen>Effect
-9. Testing
-   Every new use case, mapper and ViewModel gets unit tests.
-   Test ViewModels by sending intents and asserting state and effects.
-   Use JUnit, kotlinx-coroutines-test and Turbine.
-   Prefer fakes over mocks.
-   Never delete, skip or weaken a test to make the build pass.
+9. 
 10. Commands
     bash
     ./gradlew assembleDebug

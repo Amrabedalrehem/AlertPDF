@@ -76,6 +76,9 @@ internal class ReaderViewModel @Inject constructor(
         viewModelScope.launch {
             val book = getBook(bookId)
             savedPage = book?.lastOpenedPage
+            if (book != null) {
+                saveLastOpenedPage(bookId, book.lastOpenedPage)
+            }
             _state.update {
                 it.copy(
                     isLoading = false,

@@ -3,6 +3,10 @@ package com.reading.alertpdf.feature.reader.presentation
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.reading.alertpdf.core.common.result.AppResult
+import com.reading.alertpdf.feature.highlight.domain.model.HighlightColor
+import com.reading.alertpdf.feature.highlight.domain.usecase.AddHighlightUseCase
+import com.reading.alertpdf.feature.highlight.domain.usecase.ObserveHighlightsUseCase
 import com.reading.alertpdf.feature.library.domain.usecase.ConfirmReadingPageUseCase
 import com.reading.alertpdf.feature.library.domain.usecase.GetBookUseCase
 import com.reading.alertpdf.feature.library.domain.usecase.SaveLastOpenedPageUseCase
@@ -26,7 +30,9 @@ internal class ReaderViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
     private val getBook: GetBookUseCase,
     private val saveLastOpenedPage: SaveLastOpenedPageUseCase,
-    private val confirmReadingPage: ConfirmReadingPageUseCase
+    private val confirmReadingPage: ConfirmReadingPageUseCase,
+    private val observeHighlights: ObserveHighlightsUseCase,
+    private val addHighlight: AddHighlightUseCase
 ) : ViewModel() {
 
     private val bookId: Long = savedStateHandle[EXTRA_BOOK_ID] ?: -1L
@@ -45,6 +51,7 @@ internal class ReaderViewModel @Inject constructor(
 
     init {
         load()
+        observeBookHighlights()
         viewModelScope.launch {
             pageChanges.debounce(PAGE_SAVE_DELAY_MS).distinctUntilChanged().collect { save(it) }
         }
@@ -58,6 +65,10 @@ internal class ReaderViewModel @Inject constructor(
             }
             ReaderIntent.ConfirmClicked -> confirm()
             ReaderIntent.Stopped -> save(_state.value.currentPage)
+            is ReaderIntent.HighlightRequested ->
+                _state.update { it.copy(pendingHighlight = PendingHighlight(intent.text, intent.rects)) }
+            is ReaderIntent.ColorPicked -> saveHighlight(intent.color)
+            ReaderIntent.ColorPickerDismissed -> _state.update { it.copy(pendingHighlight = null) }
         }
     }
 
@@ -73,6 +84,23 @@ internal class ReaderViewModel @Inject constructor(
                     currentPage = book?.lastOpenedPage ?: 0
                 )
             }
+        }
+    }
+
+    private fun observeBookHighlights() {
+        viewModelScope.launch {
+            observeHighlights(bookId).collect { list ->
+                _state.update { it.copy(highlights = list) }
+            }
+        }
+    }
+
+    private fun saveHighlight(color: HighlightColor) {
+        val pending = _state.value.pendingHighlight ?: return
+        _state.update { it.copy(pendingHighlight = null) }
+        viewModelScope.launch {
+            val result = addHighlight(bookId, pending.rects, pending.text, color)
+            if (result is AppResult.Failure) _effect.send(ReaderEffect.HighlightRejected(result.error))
         }
     }
 

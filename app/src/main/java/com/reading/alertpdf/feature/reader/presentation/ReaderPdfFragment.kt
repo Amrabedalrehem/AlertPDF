@@ -5,17 +5,31 @@ import android.net.Uri
 import android.util.Log
 import android.util.SparseArray
 import androidx.pdf.ExperimentalPdfApi
+import androidx.pdf.Highlight
 import androidx.pdf.PdfDocument
+import androidx.pdf.PdfRect
+import androidx.pdf.selection.SelectionMenuComponent
+import androidx.pdf.selection.model.TextSelection
 import androidx.pdf.view.PdfView
 import androidx.pdf.viewer.fragment.PdfViewerFragment
+import com.reading.alertpdf.R
+import com.reading.alertpdf.feature.highlight.domain.model.BookHighlight
+import com.reading.alertpdf.feature.highlight.domain.model.HighlightRect
+import com.reading.alertpdf.feature.highlight.presentation.overlayArgb
+import androidx.core.util.size
 
- class ReaderPdfFragment : PdfViewerFragment() {
+@OptIn(ExperimentalPdfApi::class)
+class ReaderPdfFragment : PdfViewerFragment() {
 
     var onPageChanged: ((Int) -> Unit)? = null
     var onLoadFailed: (() -> Unit)? = null
+    internal var onHighlightRequested: ((String, List<HighlightRect>) -> Unit)? = null
 
+     private var readerPdfView: PdfView? = null
     private var pageToRestore: Int? = null
     private var restored = false
+    private var contentLoaded = false
+    private var highlights: List<BookHighlight> = emptyList()
 
     fun open(uri: Uri, startPage: Int) {
         pageToRestore = startPage
@@ -23,14 +37,23 @@ import androidx.pdf.viewer.fragment.PdfViewerFragment
         documentUri = uri
     }
 
-    @OptIn(ExperimentalPdfApi::class)
+    internal fun showHighlights(items: List<BookHighlight>) {
+        if (items == highlights) return
+        highlights = items
+        applyHighlights()
+    }
+
     override fun onPdfViewCreated(pdfView: PdfView) {
         super.onPdfViewCreated(pdfView)
+        this.readerPdfView = pdfView
+         isToolboxVisible = false
 
         pdfView.addOnFirstContentLoadListener(PdfView.OnFirstContentLoadListener {
             pageToRestore?.takeIf { it > 0 }?.let { pdfView.scrollToPage(it) }
             pageToRestore = null
             restored = true
+            contentLoaded = true
+            applyHighlights()
         })
 
         pdfView.addOnViewportChangedListener(object : PdfView.OnViewportChangedListener {
@@ -41,21 +64,60 @@ import androidx.pdf.viewer.fragment.PdfViewerFragment
                 zoomLevel: Float
             ) {
                  if (!restored) return
-                val page = dominantPage(pdfView, firstVisiblePage, pageLocations)
-                Log.d(TAG, "page=$page first=$firstVisiblePage")
-                onPageChanged?.invoke(page)
+                onPageChanged?.invoke(dominantPage(pdfView, firstVisiblePage, pageLocations))
+            }
+        })
+
+        pdfView.addSelectionMenuItemPreparer(object : PdfView.SelectionMenuItemPreparer {
+            override fun onPrepareSelectionMenuItems(
+                components: MutableList<androidx.pdf.selection.ContextMenuComponent>
+            ) {
+                val label = context?.getString(R.string.reader_highlight_menu) ?: return
+                components.add(
+                    SelectionMenuComponent("reader_highlight", label, null) {
+                        requestHighlight()
+                        close()
+                    }
+                )
             }
         })
     }
 
-      private fun dominantPage(view: PdfView, fallback: Int, locations: SparseArray<RectF>): Int {
-         val readingLine = view.height * READING_LINE_FRACTION
-         for (i in 0 until locations.size()) {
-             val rect = locations.valueAt(i)
-             if (readingLine >= rect.top && readingLine <= rect.bottom) return locations.keyAt(i)
-         }
-         return fallback
-     }
+    override fun onDestroyView() {
+        readerPdfView = null
+        contentLoaded = false
+        super.onDestroyView()
+    }
+
+    private fun requestHighlight() {
+        val view = readerPdfView ?: return
+        val selection = view.currentSelection as? TextSelection ?: return
+        val rects = selection.bounds.map {
+            HighlightRect(it.pageNum, it.left, it.top, it.right, it.bottom)
+        }
+        onHighlightRequested?.invoke(selection.text.toString(), rects)
+        view.clearCurrentSelection()
+    }
+
+    private fun applyHighlights() {
+        val view = readerPdfView ?: return
+        if (!contentLoaded) return
+        view.setHighlights(
+            highlights.flatMap { item ->
+                val color = item.color.overlayArgb()
+                item.rects.map { Highlight(PdfRect(it.page, it.left, it.top, it.right, it.bottom), color) }
+            }
+        )
+    }
+
+     private fun dominantPage(view: PdfView, fallback: Int, locations: SparseArray<RectF>): Int {
+        val readingLine = view.height * READING_LINE_FRACTION
+        for (i in 0 until locations.size) {
+            val rect = locations.valueAt(i)
+            if (readingLine >= rect.top && readingLine <= rect.bottom) return locations.keyAt(i)
+        }
+        return fallback
+    }
 
     override fun onLoadDocumentSuccess(document: PdfDocument) {
         Log.d(TAG, "loaded pages=${document.pageCount}")

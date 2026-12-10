@@ -53,7 +53,7 @@ dependencies {
     implementation(libs.androidx.compose.ui.tooling.preview)
     debugImplementation(libs.androidx.compose.ui.tooling)
     debugImplementation(libs.androidx.compose.ui.test.manifest)
-
+    implementation(libs.kotlinx.serialization.json)
     // Core & Lifecycle (MVI)
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.appcompat)

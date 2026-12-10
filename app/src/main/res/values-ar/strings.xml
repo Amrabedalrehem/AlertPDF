@@ -97,4 +97,14 @@
         <item quantity="many">التاريخ فات بـ %d يومًا</item>
         <item quantity="other">التاريخ فات بـ %d يوم</item>
     </plurals>
+    <string name="reader_highlight_menu">تظليل</string>
+    <string name="reader_highlight_color_title">اختر لون التظليل</string>
+    <string name="reader_highlight_duplicate">هذا النص مظلل بالفعل.</string>
+    <string name="reader_highlight_empty">تعذر تظليل هذا التحديد.</string>
+    <string name="highlight_color_yellow">أصفر</string>
+    <string name="highlight_color_green">أخضر</string>
+    <string name="highlight_color_blue">أزرق</string>
+    <string name="highlight_color_pink">وردي</string>
+    <string name="highlight_color_orange">برتقالي</string>
+    <string name="highlight_color_purple">بنفسجي</string>
 </resources>

@@ -1,5 +1,5 @@
-package com.reading.alertpdf.feature.reader.presentation
 
+package com.reading.alertpdf.feature.reader.presentation
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -21,6 +21,8 @@ import androidx.lifecycle.repeatOnLifecycle
 import com.reading.alertpdf.R
 import com.reading.alertpdf.core.designsystem.theme.AlertPDFTheme
 import com.reading.alertpdf.feature.reader.presentation.components.ReaderTopBar
+import com.reading.alertpdf.feature.highlight.domain.model.AddHighlightError
+import com.reading.alertpdf.feature.highlight.presentation.components.HighlightColorDialog
 import dagger.hilt.android.AndroidEntryPoint
 import java.io.File
 import kotlinx.coroutines.launch
@@ -37,6 +39,7 @@ class ReaderActivity : AppCompatActivity() {
             setContent {
                 AlertPDFTheme {
                     val state by viewModel.state.collectAsStateWithLifecycle()
+
                     state.book?.let { book ->
                         ReaderTopBar(
                             title = book.title,
@@ -44,38 +47,85 @@ class ReaderActivity : AppCompatActivity() {
                             pageCount = book.pageCount,
                             confirmedPage = book.confirmedPage,
                             onBackClick = ::finish,
-                            onConfirmClick = { viewModel.onIntent(ReaderIntent.ConfirmClicked) }
+                            onConfirmClick = {
+                                viewModel.onIntent(ReaderIntent.ConfirmClicked)
+                            }
+                        )
+                    }
+
+                    state.pendingHighlight?.let {
+                        HighlightColorDialog(
+                            onColorPicked = { color ->
+                                viewModel.onIntent(
+                                    ReaderIntent.ColorPicked(color)
+                                )
+                            },
+                            onDismiss = {
+                                viewModel.onIntent(
+                                    ReaderIntent.ColorPickerDismissed
+                                )
+                            }
                         )
                     }
                 }
             }
         }
-        val container = FragmentContainerView(this).apply { id = R.id.reader_container }
+
+        val container = FragmentContainerView(this).apply {
+            id = R.id.reader_container
+        }
 
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             addView(
                 topBar,
-                LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+                LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT
+                )
             )
-            addView(container, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
+            addView(
+                container,
+                LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    0,
+                    1f
+                )
+            )
         }
+
         ViewCompat.setOnApplyWindowInsetsListener(root) { view, insets ->
             val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
             view.setPadding(bars.left, bars.top, bars.right, bars.bottom)
             insets
         }
+
         setContentView(root)
 
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
-                launch { viewModel.state.collect(::render) }
+                launch {
+                    viewModel.state.collect(::render)
+                }
+
                 launch {
                     viewModel.effect.collect { effect ->
                         when (effect) {
                             is ReaderEffect.PageConfirmed -> Toast.makeText(
                                 this@ReaderActivity,
                                 getString(R.string.reader_confirmed, effect.page),
+                                Toast.LENGTH_SHORT
+                            ).show()
+
+                            is ReaderEffect.HighlightRejected -> Toast.makeText(
+                                this@ReaderActivity,
+                                when (effect.error) {
+                                    AddHighlightError.Duplicate ->
+                                        R.string.reader_highlight_duplicate
+
+                                    AddHighlightError.EmptySelection ->
+                                        R.string.reader_highlight_empty
+                                },
                                 Toast.LENGTH_SHORT
                             ).show()
                         }
@@ -90,17 +140,38 @@ class ReaderActivity : AppCompatActivity() {
             fail(R.string.reader_error_not_found)
             return
         }
+
         val book = state.book ?: return
 
-        val fragment = supportFragmentManager.findFragmentById(R.id.reader_container) as? ReaderPdfFragment
+        val fragment = supportFragmentManager.findFragmentById(
+            R.id.reader_container
+        ) as? ReaderPdfFragment
             ?: ReaderPdfFragment().also { created ->
                 supportFragmentManager.beginTransaction()
                     .replace(R.id.reader_container, created)
                     .commitNow()
-                created.open(Uri.fromFile(File(book.filePath)), book.lastOpenedPage)
+
+                created.open(
+                    Uri.fromFile(File(book.filePath)),
+                    book.lastOpenedPage
+                )
             }
-        fragment.onPageChanged = { viewModel.onIntent(ReaderIntent.PageChanged(it)) }
-        fragment.onLoadFailed = { fail(R.string.reader_error_load) }
+
+        fragment.onPageChanged = {
+            viewModel.onIntent(ReaderIntent.PageChanged(it))
+        }
+
+        fragment.onLoadFailed = {
+            fail(R.string.reader_error_load)
+        }
+
+        fragment.onHighlightRequested = { text, rects ->
+            viewModel.onIntent(
+                ReaderIntent.HighlightRequested(text, rects)
+            )
+        }
+
+        fragment.showHighlights(state.highlights)
     }
 
     private fun fail(messageRes: Int) {
@@ -115,6 +186,7 @@ class ReaderActivity : AppCompatActivity() {
 
     companion object {
         fun intent(context: Context, bookId: Long): Intent =
-            Intent(context, ReaderActivity::class.java).putExtra(EXTRA_BOOK_ID, bookId)
+            Intent(context, ReaderActivity::class.java)
+                .putExtra(EXTRA_BOOK_ID, bookId)
     }
 }

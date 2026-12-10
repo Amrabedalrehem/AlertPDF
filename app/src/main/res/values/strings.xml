@@ -81,4 +81,14 @@
         <item quantity="one">%d day overdue</item>
         <item quantity="other">%d days overdue</item>
     </plurals>
+    <string name="reader_highlight_menu">Highlight</string>
+    <string name="reader_highlight_color_title">Choose highlight color</string>
+    <string name="reader_highlight_duplicate">This text is already highlighted.</string>
+    <string name="reader_highlight_empty">Couldn\'t highlight this selection.</string>
+    <string name="highlight_color_yellow">Yellow</string>
+    <string name="highlight_color_green">Green</string>
+    <string name="highlight_color_blue">Blue</string>
+    <string name="highlight_color_pink">Pink</string>
+    <string name="highlight_color_orange">Orange</string>
+    <string name="highlight_color_purple">Purple</string>
 </resources>

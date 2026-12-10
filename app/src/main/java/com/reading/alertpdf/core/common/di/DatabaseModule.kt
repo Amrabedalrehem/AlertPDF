@@ -5,6 +5,7 @@ import androidx.room3.Room
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import com.reading.alertpdf.core.common.di.IoDispatcher
 import com.reading.alertpdf.core.database.AppDatabase
+import com.reading.alertpdf.feature.highlight.data.local.HighlightDao
 import com.reading.alertpdf.feature.library.data.local.BookDao
 import dagger.Module
 import dagger.Provides
@@ -33,4 +34,6 @@ internal object DatabaseModule {
 
     @Provides
     fun provideBookDao(database: AppDatabase): BookDao = database.bookDao()
+    @Provides
+    fun provideHighlightDao(database: AppDatabase): HighlightDao = database.highlightDao()
 }

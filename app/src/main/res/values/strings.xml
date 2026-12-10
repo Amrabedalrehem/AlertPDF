@@ -82,7 +82,11 @@
         <item quantity="other">%d days overdue</item>
     </plurals>
     <string name="reader_highlight_menu">Highlight</string>
-    <string name="reader_highlight_color_title">Choose highlight color</string>
+    <string name="reader_highlight_color_title">Highlight color</string>
+    <string name="reader_highlight_custom_color">Custom color</string>
+    <string name="reader_highlight_opacity">Opacity</string>
+    <string name="reader_highlight_apply">Apply</string>
+    <string name="reader_highlight_preview_sample">Sample highlighted text</string>
     <string name="reader_highlight_duplicate">This text is already highlighted.</string>
     <string name="reader_highlight_empty">Couldn\'t highlight this selection.</string>
     <string name="highlight_color_yellow">Yellow</string>

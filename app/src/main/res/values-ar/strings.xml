@@ -98,7 +98,11 @@
         <item quantity="other">التاريخ فات بـ %d يوم</item>
     </plurals>
     <string name="reader_highlight_menu">تظليل</string>
-    <string name="reader_highlight_color_title">اختر لون التظليل</string>
+    <string name="reader_highlight_color_title">لون التظليل</string>
+    <string name="reader_highlight_custom_color">لون مخصص</string>
+    <string name="reader_highlight_opacity">الشفافية</string>
+    <string name="reader_highlight_apply">تطبيق</string>
+    <string name="reader_highlight_preview_sample">نموذج نص مظلل</string>
     <string name="reader_highlight_duplicate">هذا النص مظلل بالفعل.</string>
     <string name="reader_highlight_empty">تعذر تظليل هذا التحديد.</string>
     <string name="highlight_color_yellow">أصفر</string>

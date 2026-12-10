@@ -19,11 +19,29 @@ internal class AddHighlightUseCase @Inject constructor(private val repository: H
         if (rects.isEmpty()) return AppResult.Failure(AddHighlightError.EmptySelection)
 
         val existing = repository.observeHighlights(bookId).first()
-
-        if (existing.any { it.rects == rects }) return AppResult.Failure(AddHighlightError.Duplicate)
+        val overlapping = existing.firstOrNull { overlaps(it.rects, rects) }
+        if (overlapping != null) {
+            if (overlapping.color == color) {
+                return AppResult.Failure(AddHighlightError.Duplicate)
+            }
+            repository.changeColor(overlapping.id, color)
+            return AppResult.Success(Unit)
+        }
 
         repository.addHighlight(bookId, rects, text, color)
 
         return AppResult.Success(Unit)
+    }
+
+    private fun overlaps(first: List<HighlightRect>, second: List<HighlightRect>): Boolean =
+        first.any { a -> second.any { b -> rectsOverlap(a, b) } }
+
+    private fun rectsOverlap(a: HighlightRect, b: HighlightRect): Boolean {
+        if (a.page != b.page) return false
+        val horizontalOverlap = minOf(a.left, a.right) < maxOf(b.left, b.right) &&
+            minOf(b.left, b.right) < maxOf(a.left, a.right)
+        val verticalOverlap = minOf(a.top, a.bottom) < maxOf(b.top, b.bottom) &&
+            minOf(b.top, b.bottom) < maxOf(a.top, a.bottom)
+        return horizontalOverlap && verticalOverlap
     }
 }

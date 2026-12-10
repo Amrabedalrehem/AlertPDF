@@ -29,6 +29,7 @@ class ReaderPdfFragment : PdfViewerFragment() {
     private var pageToRestore: Int? = null
     private var restored = false
     private var contentLoaded = false
+    private var lastZoomLevel: Float? = null
     private var highlights: List<BookHighlight> = emptyList()
 
     fun open(uri: Uri, startPage: Int) {
@@ -63,7 +64,11 @@ class ReaderPdfFragment : PdfViewerFragment() {
                 pageLocations: SparseArray<RectF>,
                 zoomLevel: Float
             ) {
-                 if (!restored) return
+                if (lastZoomLevel != null && zoomLevel != lastZoomLevel && highlights.isNotEmpty()) {
+                    applyHighlights()
+                }
+                lastZoomLevel = zoomLevel
+                if (!restored) return
                 onPageChanged?.invoke(dominantPage(pdfView, firstVisiblePage, pageLocations))
             }
         })
@@ -83,9 +88,15 @@ class ReaderPdfFragment : PdfViewerFragment() {
         })
     }
 
+    override fun onResume() {
+        super.onResume()
+        applyHighlights()
+    }
+
     override fun onDestroyView() {
         readerPdfView = null
         contentLoaded = false
+        lastZoomLevel = null
         super.onDestroyView()
     }
 

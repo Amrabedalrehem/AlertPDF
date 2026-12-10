@@ -36,7 +36,7 @@ internal fun newHighlightEntity(
     startPage = rects.minOfOrNull { it.page } ?: 0,
     rectsJson = json.encodeToString(rectsSerializer, rects.map { RectDto(it.page, it.left, it.top, it.right, it.bottom) }),
     text = text,
-    color = color.name,
+    color = color.toStorageKey(),
     createdAt = createdAtMillis
 )
 

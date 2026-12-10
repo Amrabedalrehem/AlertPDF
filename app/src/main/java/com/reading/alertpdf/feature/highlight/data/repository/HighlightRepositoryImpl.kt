@@ -30,5 +30,5 @@ internal class HighlightRepositoryImpl @Inject constructor(
     override suspend fun deleteHighlight(highlightId: Long) = dao.deleteById(highlightId)
 
     override suspend fun changeColor(highlightId: Long, color: HighlightColor) =
-        dao.updateColor(highlightId, color.name)
+        dao.updateColor(highlightId, color.toStorageKey())
 }

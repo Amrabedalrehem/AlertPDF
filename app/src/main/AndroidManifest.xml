@@ -26,6 +26,8 @@
         </activity>
         <activity
             android:name=".feature.reader.presentation.ReaderActivity"
+            android:documentLaunchMode="intoExisting"
+            android:autoRemoveFromRecents="true"
             android:exported="false"
             android:theme="@style/Theme.AlertPDF.Reader" />
     </application>

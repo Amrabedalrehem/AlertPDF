@@ -1,6 +1,7 @@
 package com.reading.alertpdf.feature.reader.presentation
 
 import android.app.ActivityManager
+import android.app.ActivityOptions
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -40,7 +41,7 @@ import kotlinx.coroutines.launch
 class ReaderActivity : AppCompatActivity() {
 
     private val viewModel: ReaderViewModel by viewModels()
-
+    private var leftReaderTask = false
     private var taskDescriptionSet = false
 
     private fun updateTaskDescription(title: String) {
@@ -242,10 +243,6 @@ class ReaderActivity : AppCompatActivity() {
     }
 
 
-    override fun onNewIntent(intent: Intent) {
-        super.onNewIntent(intent)
-        setIntent(intent)
-    }
 
     private fun closeReader() {
         val sourceTaskId = intent.getIntExtra(EXTRA_SOURCE_TASK_ID, INVALID_TASK_ID)
@@ -257,18 +254,31 @@ class ReaderActivity : AppCompatActivity() {
 
          val targetTask = tasks.firstOrNull { task ->
             sourceTaskId != INVALID_TASK_ID && task.taskInfo?.idCompat() == sourceTaskId
+        } ?: tasks.firstOrNull { task ->
+            task.taskInfo?.baseActivity?.className == MainActivity::class.java.name
         }
-             ?: tasks.firstOrNull { task ->
-                task.taskInfo?.baseActivity?.className == MainActivity::class.java.name
-            }
 
-        if (targetTask != null) {
-            targetTask.moveToFront()
-        } else {
-             startActivity(
+        val targetTaskId = targetTask?.taskInfo?.idCompat()
+
+         val sourceIsBehind = !leftReaderTask && targetTaskId == sourceTaskId
+
+        val backAnimation = ActivityOptions.makeCustomAnimation(
+            this,
+            R.anim.reader_back_enter,
+            R.anim.reader_back_exit
+        ).toBundle()
+
+        when {
+             sourceIsBehind -> Unit
+
+             targetTaskId != null ->
+                activityManager.moveTaskToFront(targetTaskId, 0, backAnimation)
+
+             else -> startActivity(
                 Intent(this, MainActivity::class.java).addFlags(
                     Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_MULTIPLE_TASK
-                )
+                ),
+                backAnimation
             )
         }
 
@@ -330,9 +340,17 @@ class ReaderActivity : AppCompatActivity() {
 
     override fun onStop() {
         viewModel.onIntent(ReaderIntent.Stopped)
+        if (!isFinishing && !isChangingConfigurations) {
+            leftReaderTask = true
+        }
         super.onStop()
     }
 
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        leftReaderTask = false
+    }
     companion object {
         private const val EXTRA_SOURCE_TASK_ID = "extra_source_task_id"
         private const val INVALID_TASK_ID = -1

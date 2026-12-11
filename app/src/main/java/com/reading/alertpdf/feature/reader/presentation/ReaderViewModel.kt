@@ -25,6 +25,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlin.time.Duration.Companion.milliseconds
 
 @OptIn(FlowPreview::class)
 @HiltViewModel
@@ -57,7 +58,7 @@ internal class ReaderViewModel @Inject constructor(
         load()
         observeBookHighlights()
         viewModelScope.launch {
-            pageChanges.debounce(PAGE_SAVE_DELAY_MS).distinctUntilChanged().collect { save(it) }
+            pageChanges.debounce(PAGE_SAVE_DELAY_MS.milliseconds).distinctUntilChanged().collect { save(it) }
         }
     }
 

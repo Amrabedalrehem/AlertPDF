@@ -7,7 +7,7 @@ import com.reading.alertpdf.feature.highlight.domain.model.HighlightRect
 import com.reading.alertpdf.feature.library.domain.model.Book
 
 internal const val EXTRA_BOOK_ID = "book_id"
-
+internal const val EXTRA_HIGHLIGHT_ID = "highlight_id"
 internal data class PendingHighlight(val text: String, val rects: List<HighlightRect>)
 
 internal data class ReaderState(

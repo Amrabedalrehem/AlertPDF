@@ -10,6 +10,15 @@ internal interface HighlightDao {
     @Query("SELECT * FROM highlights WHERE bookId = :bookId ORDER BY createdAt ASC")
     fun observeByBook(bookId: Long): Flow<List<HighlightEntity>>
 
+    @Query("SELECT * FROM highlights WHERE id = :id")
+    suspend fun getById(id: Long): HighlightEntity?
+
+    @Query(
+        "SELECT COUNT(*) FROM highlights WHERE bookId = :bookId " +
+                "AND (createdAt < :createdAt OR (createdAt = :createdAt AND id <= :id))"
+    )
+    suspend fun rankInBook(bookId: Long, createdAt: Long, id: Long): Int
+
     @Insert
     suspend fun insert(entity: HighlightEntity): Long
 

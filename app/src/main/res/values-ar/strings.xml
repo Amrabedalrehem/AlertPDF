@@ -117,4 +117,10 @@
     <string name="reader_highlight_delete_title">حذف التظليل؟</string>
     <string name="reader_highlight_delete_message">سيتم حذف هذا التظليل فقط. الكتاب لن يتأثر.</string>
     <string name="reader_close">إغلاق</string>
+    <string name="reminder_channel_name">تنبيهات المراجعة</string>
+    <string name="reminder_channel_description">تذكيرات بمراجعة النصوص المظلّلة</string>
+    <string name="reminder_notification_title">تذكير مراجعة: %1$s</string>
+    <string name="reminder_notification_subtitle">صفحة %1$d • السطر المظلّل #%2$d</string>
+    <string name="reminder_action_open">فتح السطر المظلّل</string>
+    <string name="reminder_action_snooze">تأجيل %1$d دقيقة</string>
 </resources>

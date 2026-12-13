@@ -358,13 +358,15 @@ class ReaderActivity : AppCompatActivity() {
         fun intent(
             context: Context,
             bookId: Long,
-            sourceTaskId: Int
+            sourceTaskId: Int = INVALID_TASK_ID,
+            highlightId: Long? = null
         ): Intent =
             Intent(context, ReaderActivity::class.java).apply {
                 putExtra(EXTRA_BOOK_ID, bookId)
                 putExtra(EXTRA_SOURCE_TASK_ID, sourceTaskId)
+                highlightId?.let { putExtra(EXTRA_HIGHLIGHT_ID, it) }
 
-                 data = "alertpdf://reader/$bookId".toUri()
+                data = "alertpdf://reader/$bookId".toUri()
 
                 addFlags(Intent.FLAG_ACTIVITY_NEW_DOCUMENT)
             }

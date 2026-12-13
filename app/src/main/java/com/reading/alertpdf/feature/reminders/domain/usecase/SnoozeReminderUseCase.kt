@@ -12,23 +12,20 @@ internal class SnoozeReminderUseCase @Inject constructor(
     suspend operator fun invoke(
         reminderId: Long,
         nowMillis: Long,
-        durationMillis: Long = DEFAULT_SNOOZE_DURATION_MILLIS
+        durationMinutes: Long = DEFAULT_SNOOZE_MINUTES
     ): Long? {
         val current = repository.getById(reminderId) ?: return null
-        val nextTriggerAt = nowMillis + durationMillis
+        val nextTriggerAt = nowMillis + durationMinutes * 60_000L
         repository.updateTriggerAndStatus(
             id = current.id,
             triggerAt = nextTriggerAt,
             status = ReminderStatus.PENDING
         )
-        scheduler.schedule(
-            reminderId = current.id,
-            triggerAt = nextTriggerAt
-        )
+        scheduler.schedule(reminderId = current.id, triggerAt = nextTriggerAt)
         return nextTriggerAt
     }
 
-    private companion object {
-        const val DEFAULT_SNOOZE_DURATION_MILLIS = 15L * 60L * 1000L
+    companion object {
+        const val DEFAULT_SNOOZE_MINUTES = 15L
     }
 }

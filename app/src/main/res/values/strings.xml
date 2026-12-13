@@ -101,4 +101,10 @@
     <string name="reader_highlight_delete_title">Delete this highlight?</string>
     <string name="reader_highlight_delete_message">Only this highlight will be deleted. Your book won\'t be affected.</string>
     <string name="reader_close">Close</string>
+    <string name="reminder_channel_name">Review reminders</string>
+    <string name="reminder_channel_description">Reminders to review your highlighted text</string>
+    <string name="reminder_notification_title">Review reminder: %1$s</string>
+    <string name="reminder_notification_subtitle">Page %1$d • Highlight #%2$d</string>
+    <string name="reminder_action_open">Open highlight</string>
+    <string name="reminder_action_snooze">Snooze %1$d min</string>
 </resources>

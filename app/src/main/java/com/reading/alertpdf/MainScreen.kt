@@ -1,20 +1,33 @@
 package com.reading.alertpdf
+
+import android.app.Activity
+import android.content.Context
+import android.content.ContextWrapper
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.ui.NavDisplay
-import com.reading.alertpdf.feature.library.presentation.library.LibraryScreen
-import com.reading.alertpdf.feature.library.presentation.details.BookDetailsScreen
+import com.reading.alertpdf.feature.library.presentation.details.BookDetailsRoute
+import com.reading.alertpdf.feature.library.presentation.library.LibraryRoute
+import com.reading.alertpdf.feature.reader.presentation.ReaderActivity
 import com.reading.alertpdf.feature.reminders.presentation.reminders.RemindersScreen
 import com.reading.alertpdf.feature.settings.presentation.settings.SettingsScreen
 import com.reading.alertpdf.navigation.AppRoute
 import com.reading.alertpdf.navigation.TopLevelTab
 import com.reading.alertpdf.navigation.rememberNavigationState
+
+private tailrec fun Context.findActivity(): Activity? =
+    when (this) {
+        is Activity -> this
+        is ContextWrapper -> baseContext.findActivity()
+        else -> null
+    }
 
 @Composable
 internal fun MainScreen(modifier: Modifier = Modifier) {
@@ -24,14 +37,40 @@ internal fun MainScreen(modifier: Modifier = Modifier) {
     val entries = navigation.toEntries(
         entryProvider<NavKey> {
             entry<AppRoute.Library> {
-                LibraryScreen(
-                    onBookClick = {
-                        navigation.navigate(AppRoute.BookDetails(it))
+                val context = LocalContext.current
+                LibraryRoute(
+                    onBookClick = { navigation.navigate(AppRoute.BookDetails(it)) },
+                    onContinueClick = { bookId ->
+                        val sourceTaskId = context.findActivity()?.taskId ?: -1
+
+                        context.startActivity(
+                            ReaderActivity.intent(
+                                context = context,
+                                bookId = bookId,
+                                sourceTaskId = sourceTaskId
+                            )
+                        )
                     }
                 )
             }
-            entry<AppRoute.BookDetails> {
-                BookDetailsScreen(it.bookId)
+
+            entry<AppRoute.BookDetails> { key ->
+                val context = LocalContext.current
+                BookDetailsRoute(
+                    bookId = key.bookId,
+                    onBack = { navigation.goBack() },
+                    onOpenReader = { bookId ->
+                        val sourceTaskId = context.findActivity()?.taskId ?: -1
+
+                        context.startActivity(
+                            ReaderActivity.intent(
+                                context = context,
+                                bookId = bookId,
+                                sourceTaskId = sourceTaskId
+                            )
+                        )
+                    }
+                )
             }
 
             entry<AppRoute.Reminders> {
@@ -67,9 +106,9 @@ internal fun MainScreen(modifier: Modifier = Modifier) {
         }
     ) { innerPadding ->
         NavDisplay(
-            entries = entries,
-            onBack = navigation::goBack,
-            modifier = Modifier.padding(innerPadding)
+             entries = entries,
+             onBack = navigation::goBack,
+             modifier = Modifier.padding(innerPadding)
         )
     }
 }

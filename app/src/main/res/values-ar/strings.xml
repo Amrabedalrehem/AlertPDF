@@ -181,4 +181,5 @@
     <string name="reader_view_mode_toggle">تبديل طريقة العرض</string>
     <string name="reader_view_mode_vertical">عرض بالطول</string>
     <string name="reader_view_mode_horizontal">صفحة بصفحة بالعرض</string>
+    <string name="reader_comment_rerecord">تسجيل صوت جديد</string>
 </resources>

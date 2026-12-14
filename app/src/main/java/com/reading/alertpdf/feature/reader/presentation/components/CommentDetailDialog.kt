@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material3.AlertDialog
@@ -32,7 +33,9 @@ import com.reading.alertpdf.feature.comment.domain.model.BookComment
 internal fun CommentDetailDialog(
     comment: BookComment,
     isPlaying: Boolean,
+    isRecordingThisComment: Boolean,
     onTogglePlay: () -> Unit,
+    onToggleRecordVoice: () -> Unit,
     onSaveEdit: (String) -> Unit,
     onDelete: () -> Unit,
     onDismiss: () -> Unit
@@ -53,9 +56,30 @@ internal fun CommentDetailDialog(
                     OutlinedTextField(
                         value = editedText,
                         onValueChange = { editedText = it },
+                        placeholder = {
+                            Text(stringResource(R.string.reader_comment_hint, comment.page))
+                        },
                         modifier = Modifier.fillMaxWidth(),
                         maxLines = 5
                     )
+
+                    FilledTonalButton(onClick = onToggleRecordVoice) {
+                        Icon(
+                            imageVector = if (isRecordingThisComment) Icons.Default.Stop else Icons.Default.Mic,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(Modifier.width(6.dp))
+                        Text(
+                            text = stringResource(
+                                if (isRecordingThisComment) {
+                                    R.string.reader_comment_stop_record
+                                } else {
+                                    R.string.reader_comment_rerecord
+                                }
+                            )
+                        )
+                    }
                 } else {
                     comment.textNote?.let { text ->
                         Text(
@@ -63,44 +87,48 @@ internal fun CommentDetailDialog(
                             style = MaterialTheme.typography.bodyMedium
                         )
                     }
-                }
 
-                if (!comment.voiceFilePath.isNullOrBlank()) {
-                    FilledTonalButton(onClick = onTogglePlay) {
-                        Icon(
-                            imageVector = if (isPlaying) Icons.Default.Stop else Icons.Default.PlayArrow,
-                            contentDescription = null,
-                            modifier = Modifier.size(18.dp)
-                        )
-                        Spacer(Modifier.width(6.dp))
-                        Text(
-                            text = if (isPlaying) {
-                                stringResource(R.string.reader_comment_stop)
-                            } else {
-                                stringResource(R.string.reader_comment_play)
-                            }
-                        )
+                    if (!comment.voiceFilePath.isNullOrBlank()) {
+                        FilledTonalButton(onClick = onTogglePlay) {
+                            Icon(
+                                imageVector = if (isPlaying) Icons.Default.Stop else Icons.Default.PlayArrow,
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Spacer(Modifier.width(6.dp))
+                            Text(
+                                text = if (isPlaying) {
+                                    stringResource(R.string.reader_comment_stop)
+                                } else {
+                                    stringResource(R.string.reader_comment_play)
+                                }
+                            )
+                        }
                     }
                 }
             }
         },
         confirmButton = {
             if (isEditing) {
-                TextButton(
-                    enabled = editedText.isNotBlank(),
-                    onClick = {
-                        onSaveEdit(editedText)
-                        isEditing = false
+                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    if (editedText.isNotBlank()) {
+                        TextButton(
+                            onClick = {
+                                onSaveEdit(editedText)
+                                isEditing = false
+                            }
+                        ) {
+                            Text(stringResource(R.string.reader_comment_save))
+                        }
                     }
-                ) {
-                    Text(stringResource(R.string.reader_comment_save))
+                    TextButton(onClick = { isEditing = false }) {
+                        Text(stringResource(R.string.reader_close))
+                    }
                 }
             } else {
                 Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    if (comment.textNote != null) {
-                        TextButton(onClick = { isEditing = true }) {
-                            Text(stringResource(R.string.reader_comment_edit))
-                        }
+                    TextButton(onClick = { isEditing = true }) {
+                        Text(stringResource(R.string.reader_comment_edit))
                     }
                     TextButton(onClick = onDismiss) {
                         Text(stringResource(R.string.reader_close))

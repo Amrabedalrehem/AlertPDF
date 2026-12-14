@@ -48,6 +48,20 @@ internal class CommentRepositoryImpl @Inject constructor(
         dao.updateText(id = commentId, textNote = textNote)
     }
 
+    override suspend fun updateVoice(
+        commentId: Long,
+        voiceFilePath: String,
+        voiceDurationMs: Long
+    ) {
+        val oldPath = dao.getById(commentId)?.voiceFilePath
+        dao.updateVoice(id = commentId, voiceFilePath = voiceFilePath, voiceDurationMs = voiceDurationMs)
+        if (!oldPath.isNullOrBlank() && oldPath != voiceFilePath) {
+            withContext(ioDispatcher) {
+                runCatching { File(oldPath).delete() }
+            }
+        }
+    }
+
     override suspend fun deleteComment(commentId: Long) {
         val voicePath = dao.getById(commentId)?.voiceFilePath
         dao.deleteById(commentId)

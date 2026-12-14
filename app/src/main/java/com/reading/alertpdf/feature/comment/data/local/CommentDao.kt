@@ -20,6 +20,11 @@ internal interface CommentDao {
     @Query("UPDATE book_comments SET textNote = :textNote WHERE id = :id")
     suspend fun updateText(id: Long, textNote: String)
 
+    @Query(
+        "UPDATE book_comments SET voiceFilePath = :voiceFilePath, voiceDurationMs = :voiceDurationMs WHERE id = :id"
+    )
+    suspend fun updateVoice(id: Long, voiceFilePath: String, voiceDurationMs: Long)
+
     @Query("DELETE FROM book_comments WHERE id = :id")
     suspend fun deleteById(id: Long)
 }

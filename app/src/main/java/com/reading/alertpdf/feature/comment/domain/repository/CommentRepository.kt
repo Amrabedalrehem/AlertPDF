@@ -16,5 +16,6 @@ internal interface CommentRepository {
         voiceDurationMs: Long
     ): Long
     suspend fun updateText(commentId: Long, textNote: String)
+    suspend fun updateVoice(commentId: Long, voiceFilePath: String, voiceDurationMs: Long)
     suspend fun deleteComment(commentId: Long)
 }

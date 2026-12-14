@@ -69,6 +69,7 @@ class ReaderActivity : AppCompatActivity() {
     private var taskDescriptionSet = false
     private var exactAlarmAllowed by mutableStateOf(true)
     private var isRecordingVoice by mutableStateOf(false)
+    private var recordingCommentId by mutableStateOf<Long?>(null)
     private var playingCommentId by mutableStateOf<Long?>(null)
     private var visiblePageLocations by mutableStateOf<Map<Int, RectF>>(emptyMap())
     private var currentZoomLevel by mutableStateOf(1f)
@@ -301,7 +302,8 @@ class ReaderActivity : AppCompatActivity() {
                         CommentsSheet(
                             comments = state.comments,
                             currentPage = state.currentPage + 1,
-                            isRecording = isRecordingVoice,
+                            isRecording = isRecordingVoice && recordingCommentId == null,
+                            recordingCommentId = recordingCommentId,
                             playingCommentId = playingCommentId,
                             onSendText = { text ->
                                 viewModel.onIntent(ReaderIntent.AddTextComment(text))
@@ -309,7 +311,10 @@ class ReaderActivity : AppCompatActivity() {
                             onEditComment = { id, text ->
                                 viewModel.onIntent(ReaderIntent.UpdateComment(id, text))
                             },
-                            onToggleRecord = ::toggleVoiceRecording,
+                            onEditVoiceComment = { id ->
+                                toggleVoiceRecording(targetCommentId = id)
+                            },
+                            onToggleRecord = { toggleVoiceRecording(targetCommentId = null) },
                             onTogglePlay = { comment ->
                                 val path = comment.voiceFilePath ?: return@CommentsSheet
                                 voiceNoteHelper.togglePlayback(comment.id, path) { activeId ->
@@ -341,11 +346,15 @@ class ReaderActivity : AppCompatActivity() {
                         CommentDetailDialog(
                             comment = selectedComment,
                             isPlaying = playingCommentId == selectedComment.id,
+                            isRecordingThisComment = isRecordingVoice && recordingCommentId == selectedComment.id,
                             onTogglePlay = {
                                 val path = selectedComment.voiceFilePath ?: return@CommentDetailDialog
                                 voiceNoteHelper.togglePlayback(selectedComment.id, path) { activeId ->
                                     playingCommentId = activeId
                                 }
+                            },
+                            onToggleRecordVoice = {
+                                toggleVoiceRecording(targetCommentId = selectedComment.id)
                             },
                             onSaveEdit = { newText ->
                                 viewModel.onIntent(
@@ -360,6 +369,11 @@ class ReaderActivity : AppCompatActivity() {
                                 viewModel.onIntent(ReaderIntent.DeleteComment(selectedComment.id))
                             },
                             onDismiss = {
+                                if (isRecordingVoice) {
+                                    voiceNoteHelper.stopRecording(discard = true)
+                                    isRecordingVoice = false
+                                    recordingCommentId = null
+                                }
                                 voiceNoteHelper.stopPlayback()
                                 playingCommentId = null
                                 viewModel.onIntent(ReaderIntent.CommentDialogDismissed)
@@ -718,17 +732,26 @@ class ReaderActivity : AppCompatActivity() {
             .show()
     }
 
-    private fun toggleVoiceRecording() {
+    private fun toggleVoiceRecording(targetCommentId: Long? = null) {
         if (isRecordingVoice) {
             val recorded = voiceNoteHelper.stopRecording(discard = false)
+            val editingId = recordingCommentId
             isRecordingVoice = false
+            recordingCommentId = null
             if (recorded != null) {
-                viewModel.onIntent(
-                    ReaderIntent.AddVoiceComment(recorded.filePath, recorded.durationMs)
-                )
+                if (editingId != null) {
+                    viewModel.onIntent(
+                        ReaderIntent.UpdateVoiceComment(editingId, recorded.filePath, recorded.durationMs)
+                    )
+                } else {
+                    viewModel.onIntent(
+                        ReaderIntent.AddVoiceComment(recorded.filePath, recorded.durationMs)
+                    )
+                }
             }
             return
         }
+        recordingCommentId = targetCommentId
         val hasPermission = checkSelfPermission(Manifest.permission.RECORD_AUDIO) ==
                 PackageManager.PERMISSION_GRANTED
         if (hasPermission) {

@@ -76,6 +76,11 @@ internal sealed interface ReaderIntent {
     data class AddTextComment(val text: String) : ReaderIntent
     data class AddVoiceComment(val filePath: String, val durationMs: Long) : ReaderIntent
     data class UpdateComment(val commentId: Long, val text: String) : ReaderIntent
+    data class UpdateVoiceComment(
+        val commentId: Long,
+        val filePath: String,
+        val durationMs: Long
+    ) : ReaderIntent
     data class DeleteComment(val commentId: Long) : ReaderIntent
     data class CommentTapped(val commentId: Long) : ReaderIntent
     data object CommentDialogDismissed : ReaderIntent

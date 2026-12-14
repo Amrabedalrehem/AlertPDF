@@ -8,6 +8,7 @@ import com.reading.alertpdf.feature.comment.domain.usecase.AddCommentUseCase
 import com.reading.alertpdf.feature.comment.domain.usecase.DeleteCommentUseCase
 import com.reading.alertpdf.feature.comment.domain.usecase.ObserveBookCommentsUseCase
 import com.reading.alertpdf.feature.comment.domain.usecase.UpdateCommentUseCase
+import com.reading.alertpdf.feature.comment.domain.usecase.UpdateVoiceCommentUseCase
 import com.reading.alertpdf.feature.highlight.domain.model.HighlightColor
 import com.reading.alertpdf.feature.highlight.domain.model.HighlightRect
 import com.reading.alertpdf.feature.highlight.domain.usecase.AddHighlightUseCase
@@ -59,6 +60,7 @@ internal class ReaderViewModel @Inject constructor(
     private val observeBookComments: ObserveBookCommentsUseCase,
     private val addComment: AddCommentUseCase,
     private val updateComment: UpdateCommentUseCase,
+    private val updateVoiceComment: UpdateVoiceCommentUseCase,
     private val deleteComment: DeleteCommentUseCase
 ) : ViewModel() {
 
@@ -187,6 +189,11 @@ internal class ReaderViewModel @Inject constructor(
             is ReaderIntent.AddTextComment -> addTextComment(intent.text)
             is ReaderIntent.AddVoiceComment -> addVoiceComment(intent.filePath, intent.durationMs)
             is ReaderIntent.UpdateComment -> updateBookComment(intent.commentId, intent.text)
+            is ReaderIntent.UpdateVoiceComment -> updateBookVoiceComment(
+                intent.commentId,
+                intent.filePath,
+                intent.durationMs
+            )
             is ReaderIntent.DeleteComment -> deleteBookComment(intent.commentId)
             is ReaderIntent.CommentTapped -> _state.update { it.copy(selectedCommentId = intent.commentId) }
             ReaderIntent.CommentDialogDismissed -> _state.update { it.copy(selectedCommentId = null) }
@@ -249,6 +256,12 @@ internal class ReaderViewModel @Inject constructor(
     private fun updateBookComment(commentId: Long, text: String) {
         viewModelScope.launch {
             updateComment(commentId, text)
+        }
+    }
+
+    private fun updateBookVoiceComment(commentId: Long, filePath: String, durationMs: Long) {
+        viewModelScope.launch {
+            updateVoiceComment(commentId, filePath, durationMs)
         }
     }
 

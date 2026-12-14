@@ -165,4 +165,5 @@
     <string name="reader_view_mode_toggle">Switch reading layout</string>
     <string name="reader_view_mode_vertical">Vertical scroll</string>
     <string name="reader_view_mode_horizontal">Page by page</string>
+    <string name="reader_comment_rerecord">Record new voice</string>
 </resources>

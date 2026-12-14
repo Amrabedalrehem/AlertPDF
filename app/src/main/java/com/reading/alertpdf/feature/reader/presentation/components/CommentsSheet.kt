@@ -57,9 +57,11 @@ internal fun CommentsSheet(
     comments: List<BookComment>,
     currentPage: Int,
     isRecording: Boolean,
+    recordingCommentId: Long?,
     playingCommentId: Long?,
     onSendText: (String) -> Unit,
     onEditComment: (Long, String) -> Unit,
+    onEditVoiceComment: (Long) -> Unit,
     onToggleRecord: () -> Unit,
     onTogglePlay: (BookComment) -> Unit,
     onDeleteComment: (Long) -> Unit,
@@ -105,7 +107,9 @@ internal fun CommentsSheet(
                         CommentCard(
                             comment = comment,
                             isPlaying = playingCommentId == comment.id,
+                            isRecordingThisComment = recordingCommentId == comment.id,
                             onEdit = { text -> onEditComment(comment.id, text) },
+                            onEditVoice = { onEditVoiceComment(comment.id) },
                             onTogglePlay = { onTogglePlay(comment) },
                             onDelete = { onDeleteComment(comment.id) }
                         )
@@ -177,7 +181,9 @@ internal fun CommentsSheet(
 private fun CommentCard(
     comment: BookComment,
     isPlaying: Boolean,
+    isRecordingThisComment: Boolean,
     onEdit: (String) -> Unit,
+    onEditVoice: () -> Unit,
     onTogglePlay: () -> Unit,
     onDelete: () -> Unit
 ) {
@@ -207,7 +213,7 @@ private fun CommentCard(
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    if (comment.textNote != null && !isEditing) {
+                    if (!isEditing) {
                         IconButton(onClick = { isEditing = true }, modifier = Modifier.size(28.dp)) {
                             Icon(
                                 Icons.Default.Edit,
@@ -237,9 +243,24 @@ private fun CommentCard(
                     OutlinedTextField(
                         value = editedText,
                         onValueChange = { editedText = it },
+                        placeholder = {
+                            Text(stringResource(R.string.reader_comment_hint, comment.page))
+                        },
                         modifier = Modifier.weight(1f),
                         maxLines = 4
                     )
+                    FilledTonalIconButton(onClick = onEditVoice) {
+                        Icon(
+                            imageVector = if (isRecordingThisComment) Icons.Default.Stop else Icons.Default.Mic,
+                            contentDescription = stringResource(
+                                if (isRecordingThisComment) {
+                                    R.string.reader_comment_stop_record
+                                } else {
+                                    R.string.reader_comment_rerecord
+                                }
+                            )
+                        )
+                    }
                     FilledTonalButton(
                         enabled = editedText.isNotBlank(),
                         onClick = {
@@ -320,9 +341,11 @@ private fun CommentsSheetPreview() {
             ),
             currentPage = 12,
             isRecording = false,
+            recordingCommentId = null,
             playingCommentId = null,
             onSendText = {},
             onEditComment = { _, _ -> },
+            onEditVoiceComment = {},
             onToggleRecord = {},
             onTogglePlay = {},
             onDeleteComment = {},

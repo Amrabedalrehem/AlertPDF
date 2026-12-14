@@ -6,6 +6,9 @@ import com.reading.alertpdf.core.common.result.AppResult
 import com.reading.alertpdf.feature.library.domain.model.readingPlan
 import com.reading.alertpdf.feature.library.domain.usecase.ObserveBookUseCase
 import com.reading.alertpdf.feature.library.domain.usecase.SetTargetDateUseCase
+import com.reading.alertpdf.feature.reminders.domain.model.ReminderListItem
+import com.reading.alertpdf.feature.reminders.domain.model.ReminderStatus
+import com.reading.alertpdf.feature.reminders.domain.usecase.ObserveReminderListUseCase
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
@@ -14,6 +17,7 @@ import java.time.LocalDate
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -22,7 +26,8 @@ import kotlinx.coroutines.launch
 internal class BookDetailsViewModel @AssistedInject constructor(
     @Assisted private val bookId: Long,
     private val observeBook: ObserveBookUseCase,
-    private val setTargetDate: SetTargetDateUseCase
+    private val setTargetDate: SetTargetDateUseCase,
+    private val observeReminderList: ObserveReminderListUseCase
 ) : ViewModel() {
 
     @AssistedFactory
@@ -38,6 +43,7 @@ internal class BookDetailsViewModel @AssistedInject constructor(
 
     init {
         observe()
+        observeReminders()
     }
 
     fun onIntent(intent: BookDetailsIntent) {
@@ -51,6 +57,10 @@ internal class BookDetailsViewModel @AssistedInject constructor(
                 setTarget(intent.date)
             }
             BookDetailsIntent.ClearTargetClicked -> setTarget(null)
+            is BookDetailsIntent.ReminderClicked ->
+                send(BookDetailsEffect.OpenReader(bookId, intent.item.highlightId))
+            BookDetailsIntent.SeeAllRemindersClicked ->
+                send(BookDetailsEffect.NavigateToBookReminders(bookId))
         }
     }
 
@@ -71,6 +81,16 @@ internal class BookDetailsViewModel @AssistedInject constructor(
         }
     }
 
+    private fun observeReminders() {
+        viewModelScope.launch {
+            observeReminderList()
+                .catch { emit(emptyList()) }
+                .collect { items ->
+                    _state.update { it.copy(reminders = items.forBook(bookId)) }
+                }
+        }
+    }
+
     private fun setTarget(date: LocalDate?) {
         viewModelScope.launch {
             val result = setTargetDate(bookId, date, LocalDate.now())
@@ -82,3 +102,10 @@ internal class BookDetailsViewModel @AssistedInject constructor(
         viewModelScope.launch { _effect.send(effect) }
     }
 }
+
+internal fun List<ReminderListItem>.forBook(bookId: Long): List<ReminderListItem> =
+    filter { it.bookId == bookId }
+        .sortedWith(
+            compareBy<ReminderListItem> { it.status != ReminderStatus.PENDING }
+                .thenBy { if (it.status == ReminderStatus.PENDING) it.triggerAt else -it.triggerAt }
+        )

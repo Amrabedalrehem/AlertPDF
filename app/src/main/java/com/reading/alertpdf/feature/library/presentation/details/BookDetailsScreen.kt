@@ -31,6 +31,7 @@ import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
@@ -39,6 +40,7 @@ import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -50,10 +52,14 @@ import com.reading.alertpdf.R
 import com.reading.alertpdf.core.designsystem.component.AppButton
 import com.reading.alertpdf.core.designsystem.component.ReadingProgress
 import com.reading.alertpdf.core.designsystem.theme.AlertPDFTheme
+import com.reading.alertpdf.feature.highlight.domain.model.HighlightColor
 import com.reading.alertpdf.feature.library.domain.model.Book
 import com.reading.alertpdf.feature.library.domain.model.ReadingPlan
 import com.reading.alertpdf.feature.library.presentation.details.components.ReadingPlanCard
 import com.reading.alertpdf.feature.library.presentation.library.components.LibraryStateMessage
+import com.reading.alertpdf.feature.reminders.domain.model.ReminderListItem
+import com.reading.alertpdf.feature.reminders.domain.model.ReminderStatus
+import com.reading.alertpdf.feature.reminders.presentation.components.ReminderCard
 import com.reading.alertpdf.ui.theme.Dimens
 import java.time.Instant
 import java.time.LocalDate
@@ -63,7 +69,8 @@ import java.time.ZoneOffset
 internal fun BookDetailsRoute(
     bookId: Long,
     onBack: () -> Unit,
-    onOpenReader: (Long) -> Unit,
+    onOpenReader: (Long, Long?) -> Unit,
+    onSeeAllReminders: (Long) -> Unit,
     modifier: Modifier = Modifier,
     viewModel: BookDetailsViewModel = hiltViewModel<BookDetailsViewModel, BookDetailsViewModel.Factory>(
         creationCallback = { factory -> factory.create(bookId) }
@@ -74,6 +81,7 @@ internal fun BookDetailsRoute(
     val context = LocalContext.current
     val currentOnBack by rememberUpdatedState(onBack)
     val currentOnOpenReader by rememberUpdatedState(onOpenReader)
+    val currentOnSeeAllReminders by rememberUpdatedState(onSeeAllReminders)
     val lifecycleOwner = LocalLifecycleOwner.current
 
     LaunchedEffect(viewModel, lifecycleOwner) {
@@ -81,7 +89,10 @@ internal fun BookDetailsRoute(
             viewModel.effect.collect { effect ->
                 when (effect) {
                     BookDetailsEffect.NavigateBack -> currentOnBack()
-                    is BookDetailsEffect.OpenReader -> currentOnOpenReader(effect.bookId)
+                    is BookDetailsEffect.OpenReader ->
+                        currentOnOpenReader(effect.bookId, effect.highlightId)
+                    is BookDetailsEffect.NavigateToBookReminders ->
+                        currentOnSeeAllReminders(effect.bookId)
                     BookDetailsEffect.ShowDateError ->
                         snackbarHostState.showSnackbar(context.getString(R.string.details_date_in_past))
                 }
@@ -130,7 +141,7 @@ internal fun BookDetailsScreen(
                     actionLabel = stringResource(R.string.details_back),
                     onActionClick = { onIntent(BookDetailsIntent.BackClicked) }
                 )
-                else -> BookDetailsContent(book, plan, onIntent)
+                else -> BookDetailsContent(book, plan, state.reminders, onIntent)
             }
         }
     }
@@ -149,6 +160,7 @@ internal fun BookDetailsScreen(
 private fun BookDetailsContent(
     book: Book,
     plan: ReadingPlan,
+    reminders: List<ReminderListItem>,
     onIntent: (BookDetailsIntent) -> Unit
 ) {
     Column(
@@ -184,6 +196,58 @@ private fun BookDetailsContent(
             onClick = { onIntent(BookDetailsIntent.ContinueClicked) },
             modifier = Modifier.fillMaxWidth()
         )
+
+        BookRemindersSection(
+            reminders = reminders,
+            onReminderClick = { onIntent(BookDetailsIntent.ReminderClicked(it)) },
+            onSeeAllClick = { onIntent(BookDetailsIntent.SeeAllRemindersClicked) }
+        )
+    }
+}
+
+@Composable
+private fun BookRemindersSection(
+    reminders: List<ReminderListItem>,
+    onReminderClick: (ReminderListItem) -> Unit,
+    onSeeAllClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        modifier = modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(Dimens.SpaceSm)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = stringResource(R.string.details_book_reminders, reminders.size),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold
+            )
+            TextButton(onClick = onSeeAllClick) {
+                Text(stringResource(R.string.details_see_all))
+            }
+        }
+
+        if (reminders.isEmpty()) {
+            Text(
+                text = stringResource(R.string.details_reminders_empty),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        } else {
+            reminders.take(2).forEach { item ->
+                key(item.reminderId) {
+                    ReminderCard(
+                        item = item,
+                        onClick = { onReminderClick(item) },
+                        showBookTitle = false
+                    )
+                }
+            }
+        }
     }
 }
 
@@ -236,6 +300,31 @@ private val previewBook = Book(
     targetDate = LocalDate.of(2026, 12, 31)
 )
 
+private val previewReminders = listOf(
+    ReminderListItem(
+        reminderId = 1,
+        highlightId = 10,
+        bookId = 1,
+        bookTitle = "مبادئ الذكاء الاصطناعي",
+        page = 112,
+        text = "تُستخدم خوارزمية البحث A* لإيجاد أقصر مسار بكفاءة عند توفر دالة إرشادية مقبولة.",
+        color = HighlightColor.YELLOW,
+        triggerAt = Instant.now().plusSeconds(86_400).toEpochMilli(),
+        status = ReminderStatus.PENDING
+    ),
+    ReminderListItem(
+        reminderId = 2,
+        highlightId = 11,
+        bookId = 1,
+        bookTitle = "مبادئ الذكاء الاصطناعي",
+        page = 98,
+        text = "مراجعة مقارنة الأداء بين خوارزمية التراجع الخلفي والبحث المحدود بالعمق.",
+        color = HighlightColor.YELLOW,
+        triggerAt = Instant.now().plusSeconds(172_800).toEpochMilli(),
+        status = ReminderStatus.PENDING
+    )
+)
+
 @Preview(locale = "ar", showBackground = true)
 @Composable
 private fun BookDetailsOnTrackPreview() {
@@ -244,7 +333,8 @@ private fun BookDetailsOnTrackPreview() {
             BookDetailsState(
                 isLoading = false,
                 book = previewBook,
-                plan = ReadingPlan.OnTrack(pagesPerDay = 9, daysLeft = 20)
+                plan = ReadingPlan.OnTrack(pagesPerDay = 9, daysLeft = 20),
+                reminders = previewReminders
             ),
             onIntent = {}
         )

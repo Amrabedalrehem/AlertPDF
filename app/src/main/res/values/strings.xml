@@ -139,4 +139,8 @@
     <string name="reminders_empty_upcoming_body">Open a book, tap a highlight and add a reminder to review it later.</string>
     <string name="reminders_empty_finished_title">Nothing here yet</string>
     <string name="reminders_empty_finished_body">Reminders that have fired will show up here.</string>
+    <string name="details_book_reminders">Book reminders (%1$d)</string>
+    <string name="details_see_all">See all</string>
+    <string name="details_reminders_empty">No reminders for this book yet.</string>
+    <string name="book_reminders_title">Book reminders</string>
 </resources>

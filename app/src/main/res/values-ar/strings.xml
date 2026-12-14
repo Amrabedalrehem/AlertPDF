@@ -155,4 +155,8 @@
     <string name="reminders_empty_upcoming_body">افتح كتاب، واضغط على تظليل وأضف تنبيه عشان تراجعه بعدين.</string>
     <string name="reminders_empty_finished_title">لسه مفيش حاجة هنا</string>
     <string name="reminders_empty_finished_body">التنبيهات اللي اشتغلت هتظهر هنا.</string>
+    <string name="details_book_reminders">تنبيهات هذا الكتاب (%1$d)</string>
+    <string name="details_see_all">عرض الكل</string>
+    <string name="details_reminders_empty">لا توجد تنبيهات لهذا الكتاب بعد.</string>
+    <string name="book_reminders_title">تنبيهات الكتاب</string>
 </resources>

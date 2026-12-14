@@ -14,6 +14,7 @@ import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.ui.NavDisplay
 import com.reading.alertpdf.feature.library.presentation.details.BookDetailsRoute
 import com.reading.alertpdf.feature.library.presentation.library.LibraryRoute
+import com.reading.alertpdf.feature.library.presentation.reminders.BookRemindersRoute
 import com.reading.alertpdf.feature.reader.presentation.ReaderActivity
 import com.reading.alertpdf.feature.reminders.presentation.reminders.RemindersRoute
 import com.reading.alertpdf.feature.settings.presentation.settings.SettingsScreen
@@ -58,14 +59,38 @@ internal fun MainScreen(modifier: Modifier = Modifier) {
                 BookDetailsRoute(
                     bookId = key.bookId,
                     onBack = { navigation.goBack() },
-                    onOpenReader = { bookId ->
+                    onOpenReader = { bookId, highlightId ->
                         val sourceTaskId = context.findActivity()?.taskId ?: -1
 
                         context.startActivity(
                             ReaderActivity.intent(
                                 context = context,
                                 bookId = bookId,
-                                sourceTaskId = sourceTaskId
+                                sourceTaskId = sourceTaskId,
+                                highlightId = highlightId
+                            )
+                        )
+                    },
+                    onSeeAllReminders = { id ->
+                        navigation.navigate(AppRoute.BookReminders(id))
+                    }
+                )
+            }
+
+            entry<AppRoute.BookReminders> { key ->
+                val context = LocalContext.current
+                BookRemindersRoute(
+                    bookId = key.bookId,
+                    onBack = { navigation.goBack() },
+                    onOpenReader = { bookId, highlightId ->
+                        val sourceTaskId = context.findActivity()?.taskId ?: -1
+
+                        context.startActivity(
+                            ReaderActivity.intent(
+                                context = context,
+                                bookId = bookId,
+                                sourceTaskId = sourceTaskId,
+                                highlightId = highlightId
                             )
                         )
                     }

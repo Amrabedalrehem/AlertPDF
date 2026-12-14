@@ -67,7 +67,7 @@ internal class LibraryViewModel @Inject constructor(
             _state.update { it.copy(isAdding = false) }
             when (result) {
                 is AppResult.Success -> when (val added = result.value) {
-                    AddBookResult.Added -> Unit
+                    is AddBookResult.Added -> Unit
                     is AddBookResult.AlreadyExists -> _effect.send(LibraryEffect.OpenReader(added.bookId))
                 }
                 is AppResult.Failure -> _effect.send(LibraryEffect.ShowAddError(result.error))

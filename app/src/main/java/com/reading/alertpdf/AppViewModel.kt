@@ -3,9 +3,7 @@ package com.reading.alertpdf
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.reading.alertpdf.core.common.result.AppResult
-import com.reading.alertpdf.feature.library.domain.model.AddBookResult
 import com.reading.alertpdf.feature.library.domain.usecase.AddBookUseCase
-import com.reading.alertpdf.feature.library.domain.usecase.ObserveBooksUseCase
 import com.reading.alertpdf.feature.onboarding.domain.usecase.ObserveOnboardingSeenUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
@@ -23,8 +21,7 @@ internal sealed interface AppEffect {
 @HiltViewModel
 internal class AppViewModel @Inject constructor(
     observeOnboardingSeen: ObserveOnboardingSeenUseCase,
-    private val addBook: AddBookUseCase,
-    private val observeBooks: ObserveBooksUseCase
+    private val addBook: AddBookUseCase
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(AppState())
@@ -44,17 +41,7 @@ internal class AppViewModel @Inject constructor(
     fun openExternalPdf(uriString: String) {
         viewModelScope.launch {
             when (val result = addBook(uriString)) {
-                is AppResult.Success -> {
-                    val bookId = when (val value = result.value) {
-                        is AddBookResult.AlreadyExists -> value.bookId
-                        AddBookResult.Added -> observeBooks().first().maxByOrNull { it.id }?.id
-                    }
-                    if (bookId != null) {
-                        _effect.send(AppEffect.OpenBook(bookId))
-                    } else {
-                        _effect.send(AppEffect.ExternalOpenFailed)
-                    }
-                }
+                is AppResult.Success -> _effect.send(AppEffect.OpenBook(result.value.bookId))
                 is AppResult.Failure -> _effect.send(AppEffect.ExternalOpenFailed)
             }
         }

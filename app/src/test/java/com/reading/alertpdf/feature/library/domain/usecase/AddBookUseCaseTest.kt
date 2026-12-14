@@ -15,7 +15,7 @@ class AddBookUseCaseTest {
 
         val actual = useCase("content://docs/new.pdf")
 
-        assertEquals(AppResult.Success(AddBookResult.Added), actual)
+        assertEquals(AppResult.Success(AddBookResult.Added(bookId = 1L)), actual)
     }
 
     @Test

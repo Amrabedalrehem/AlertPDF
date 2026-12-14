@@ -16,6 +16,7 @@ internal fun HighlightActionsDialog(
     reminderLabel: String?,
     onAddReminderClick: () -> Unit,
     onDeleteReminderClick: () -> Unit,
+    onAddCommentClick: () -> Unit,
     onChangeColorClick: () -> Unit,
     onDeleteClick: () -> Unit,
     onDismiss: () -> Unit
@@ -43,6 +44,9 @@ internal fun HighlightActionsDialog(
                     TextButton(onClick = onAddReminderClick) {
                         Text(stringResource(R.string.reminder_add))
                     }
+                }
+                TextButton(onClick = onAddCommentClick) {
+                    Text(stringResource(R.string.reader_comment_add_action))
                 }
                 TextButton(onClick = onChangeColorClick) {
                     Text(stringResource(R.string.reader_highlight_change_color))

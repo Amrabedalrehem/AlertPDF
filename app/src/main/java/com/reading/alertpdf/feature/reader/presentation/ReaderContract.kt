@@ -1,5 +1,6 @@
 package com.reading.alertpdf.feature.reader.presentation
 
+import com.reading.alertpdf.feature.comment.domain.model.BookComment
 import com.reading.alertpdf.feature.highlight.domain.model.AddHighlightError
 import com.reading.alertpdf.feature.highlight.domain.model.BookHighlight
 import com.reading.alertpdf.feature.highlight.domain.model.HighlightColor
@@ -11,6 +12,8 @@ internal const val EXTRA_BOOK_ID = "book_id"
 internal const val EXTRA_HIGHLIGHT_ID = "highlight_id"
 
 internal data class PendingHighlight(val text: String, val rects: List<HighlightRect>)
+
+internal data class CommentAnchor(val page: Int, val x: Float, val y: Float)
 
 internal data class ReaderState(
     val isLoading: Boolean = true,
@@ -24,7 +27,12 @@ internal data class ReaderState(
     val isConfirmingDelete: Boolean = false,
     val isAddingReminder: Boolean = false,
     val focusTarget: HighlightRect? = null,
-    val selectedReminder: Reminder? = null
+    val selectedReminder: Reminder? = null,
+    val comments: List<BookComment> = emptyList(),
+    val isCommentsSheetVisible: Boolean = false,
+    val commentHighlightId: Long? = null,
+    val pendingCommentAnchor: CommentAnchor? = null,
+    val selectedCommentId: Long? = null
 )
 
 internal sealed interface ReaderIntent {
@@ -53,6 +61,16 @@ internal sealed interface ReaderIntent {
     data class OpenHighlight(val highlightId: Long) : ReaderIntent
     data object FocusHandled : ReaderIntent
     data object ReminderDeleteClicked : ReaderIntent
+
+    data class CommentsClicked(val highlightId: Long? = null) : ReaderIntent
+    data class CommentRequestedAt(val page: Int, val x: Float, val y: Float) : ReaderIntent
+    data object CommentsDismissed : ReaderIntent
+    data class AddTextComment(val text: String) : ReaderIntent
+    data class AddVoiceComment(val filePath: String, val durationMs: Long) : ReaderIntent
+    data class UpdateComment(val commentId: Long, val text: String) : ReaderIntent
+    data class DeleteComment(val commentId: Long) : ReaderIntent
+    data class CommentTapped(val commentId: Long) : ReaderIntent
+    data object CommentDialogDismissed : ReaderIntent
 }
 
 internal sealed interface ReaderEffect {

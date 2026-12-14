@@ -23,8 +23,10 @@ import com.reading.alertpdf.feature.highlight.presentation.overlayArgb
 class ReaderPdfFragment : PdfViewerFragment() {
 
     var onPageChanged: ((Int) -> Unit)? = null
+    var onViewportChanged: ((Map<Int, RectF>, Float) -> Unit)? = null
     var onLoadFailed: (() -> Unit)? = null
     internal var onHighlightRequested: ((String, List<HighlightRect>) -> Unit)? = null
+    internal var onCommentRequested: ((Int, Float, Float) -> Unit)? = null
 
     private var readerPdfView: PdfView? = null
     private var pageToRestore: Int? = null
@@ -117,6 +119,11 @@ class ReaderPdfFragment : PdfViewerFragment() {
                     applyHighlights()
                 }
                 lastZoomLevel = zoomLevel
+                val locationsMap = HashMap<Int, RectF>(pageLocations.size)
+                for (i in 0 until pageLocations.size) {
+                    locationsMap[pageLocations.keyAt(i)] = RectF(pageLocations.valueAt(i))
+                }
+                onViewportChanged?.invoke(locationsMap, zoomLevel)
                 if (!restored) return
                 onPageChanged?.invoke(dominantPage(pdfView, firstVisiblePage, pageLocations))
             }
@@ -130,6 +137,13 @@ class ReaderPdfFragment : PdfViewerFragment() {
                 components.add(
                     SelectionMenuComponent("reader_highlight", label, null) {
                         requestHighlight()
+                        close()
+                    }
+                )
+                val commentLabel = context?.getString(R.string.reader_comment_add_action) ?: return
+                components.add(
+                    SelectionMenuComponent("reader_comment", commentLabel, null) {
+                        requestComment()
                         close()
                     }
                 )
@@ -156,6 +170,15 @@ class ReaderPdfFragment : PdfViewerFragment() {
             HighlightRect(it.pageNum, it.left, it.top, it.right, it.bottom)
         }
         onHighlightRequested?.invoke(selection.text.toString(), rects)
+        view.clearCurrentSelection()
+    }
+
+    private fun requestComment() {
+        val view = readerPdfView ?: return
+        val selection = view.currentSelection as? TextSelection ?: return
+        val first = selection.bounds.firstOrNull() ?: return
+        val centerX = (first.left + first.right) / 2f
+        onCommentRequested?.invoke(first.pageNum, centerX, first.top)
         view.clearCurrentSelection()
     }
 

@@ -1,6 +1,7 @@
 package com.reading.alertpdf.feature.reminders.domain.repository
 
 import com.reading.alertpdf.feature.reminders.domain.model.Reminder
+import com.reading.alertpdf.feature.reminders.domain.model.ReminderListItem
 import com.reading.alertpdf.feature.reminders.domain.model.ReminderStatus
 import kotlinx.coroutines.flow.Flow
 
@@ -20,4 +21,6 @@ internal interface ReminderRepository {
     suspend fun updateTriggerAndStatus(id: Long, triggerAt: Long, status: ReminderStatus)
     suspend fun deleteById(id: Long)
     suspend fun deleteByHighlightId(highlightId: Long)
+    fun observeItems(): Flow<List<ReminderListItem>>
+
 }

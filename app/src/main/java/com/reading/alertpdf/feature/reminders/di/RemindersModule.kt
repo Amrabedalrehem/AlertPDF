@@ -28,7 +28,6 @@ internal abstract class RemindersModule {
 
     @Binds
     abstract fun bindReminderContentRepository(impl: ReminderContentRepositoryImpl): ReminderContentRepository
-
     @Binds
     @Singleton
     abstract fun bindReminderNotifier(impl: AndroidReminderNotifier): ReminderNotifier

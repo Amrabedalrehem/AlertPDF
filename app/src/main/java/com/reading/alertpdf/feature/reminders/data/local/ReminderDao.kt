@@ -25,6 +25,17 @@ internal interface ReminderDao {
     @Query("SELECT * FROM reminders ORDER BY triggerAt ASC")
     fun observeAll(): Flow<List<ReminderEntity>>
 
+    @Query(
+        "SELECT r.id AS reminderId, r.highlightId AS highlightId, r.triggerAt AS triggerAt, " +
+                "r.status AS status, h.text AS text, h.color AS color, h.startPage AS startPage, " +
+                "h.bookId AS bookId, b.title AS bookTitle " +
+                "FROM reminders r " +
+                "INNER JOIN highlights h ON h.id = r.highlightId " +
+                "INNER JOIN books b ON b.id = h.bookId " +
+                "ORDER BY r.triggerAt ASC"
+    )
+    fun observeItems(): Flow<List<ReminderItemRow>>
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsert(entity: ReminderEntity): Long
 

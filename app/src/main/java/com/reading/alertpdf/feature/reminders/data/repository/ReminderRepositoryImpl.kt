@@ -4,6 +4,7 @@ import com.reading.alertpdf.feature.reminders.data.local.ReminderDao
 import com.reading.alertpdf.feature.reminders.data.mapper.toDomain
 import com.reading.alertpdf.feature.reminders.data.mapper.toEntity
 import com.reading.alertpdf.feature.reminders.domain.model.Reminder
+import com.reading.alertpdf.feature.reminders.domain.model.ReminderListItem
 import com.reading.alertpdf.feature.reminders.domain.model.ReminderStatus
 import com.reading.alertpdf.feature.reminders.domain.repository.ReminderRepository
 import javax.inject.Inject
@@ -66,4 +67,8 @@ internal class ReminderRepositoryImpl @Inject constructor(
     override suspend fun deleteByHighlightId(highlightId: Long) {
         dao.deleteByHighlightId(highlightId)
     }
+
+    override fun observeItems(): Flow<List<ReminderListItem>> =
+        dao.observeItems().map { rows -> rows.map { it.toDomain() } }
+
 }

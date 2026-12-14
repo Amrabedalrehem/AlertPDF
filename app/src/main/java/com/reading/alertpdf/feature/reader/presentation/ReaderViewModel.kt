@@ -138,21 +138,35 @@ internal class ReaderViewModel @Inject constructor(
             ReaderIntent.ReminderDeleteClicked -> deleteReminder()
 
             is ReaderIntent.CommentsClicked -> _state.update { state ->
-                val highlightAnchor = intent.highlightId?.let { id ->
-                    state.highlights.firstOrNull { it.id == id }?.rects?.firstOrNull()?.let { r ->
-                        CommentAnchor(page = r.page + 1, x = (r.left + r.right) / 2f, y = r.top)
-                    }
+                if (intent.highlightId == null) {
+                    state.copy(
+                        isCommentsSheetVisible = true,
+                        isAddingComment = false,
+                        commentHighlightId = null,
+                        pendingCommentAnchor = null,
+                        selectedHighlightId = null
+                    )
+                } else {
+                    val highlightAnchor = state.highlights
+                        .firstOrNull { it.id == intent.highlightId }
+                        ?.rects
+                        ?.firstOrNull()
+                        ?.let { r ->
+                            CommentAnchor(page = r.page + 1, x = (r.left + r.right) / 2f, y = r.top)
+                        }
+                    state.copy(
+                        isCommentsSheetVisible = false,
+                        isAddingComment = true,
+                        commentHighlightId = intent.highlightId,
+                        pendingCommentAnchor = highlightAnchor,
+                        selectedHighlightId = null
+                    )
                 }
-                state.copy(
-                    isCommentsSheetVisible = true,
-                    commentHighlightId = intent.highlightId,
-                    pendingCommentAnchor = highlightAnchor,
-                    selectedHighlightId = null
-                )
             }
             is ReaderIntent.CommentRequestedAt -> _state.update {
                 it.copy(
-                    isCommentsSheetVisible = true,
+                    isCommentsSheetVisible = false,
+                    isAddingComment = true,
                     commentHighlightId = null,
                     pendingCommentAnchor = CommentAnchor(
                         page = intent.page + 1,
@@ -165,6 +179,7 @@ internal class ReaderViewModel @Inject constructor(
             ReaderIntent.CommentsDismissed -> _state.update {
                 it.copy(
                     isCommentsSheetVisible = false,
+                    isAddingComment = false,
                     commentHighlightId = null,
                     pendingCommentAnchor = null
                 )
@@ -198,6 +213,13 @@ internal class ReaderViewModel @Inject constructor(
                 anchorY = anchor?.y,
                 textNote = text
             )
+            _state.update {
+                it.copy(
+                    isAddingComment = false,
+                    commentHighlightId = null,
+                    pendingCommentAnchor = null
+                )
+            }
         }
     }
 
@@ -214,6 +236,13 @@ internal class ReaderViewModel @Inject constructor(
                 voiceFilePath = filePath,
                 voiceDurationMs = durationMs
             )
+            _state.update {
+                it.copy(
+                    isAddingComment = false,
+                    commentHighlightId = null,
+                    pendingCommentAnchor = null
+                )
+            }
         }
     }
 

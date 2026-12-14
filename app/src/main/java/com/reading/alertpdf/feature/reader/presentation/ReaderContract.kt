@@ -36,6 +36,7 @@ internal data class ReaderState(
     val selectedReminder: Reminder? = null,
     val comments: List<BookComment> = emptyList(),
     val isCommentsSheetVisible: Boolean = false,
+    val isAddingComment: Boolean = false,
     val commentHighlightId: Long? = null,
     val pendingCommentAnchor: CommentAnchor? = null,
     val selectedCommentId: Long? = null

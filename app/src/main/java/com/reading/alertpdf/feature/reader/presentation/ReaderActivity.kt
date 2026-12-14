@@ -44,6 +44,7 @@ import com.reading.alertpdf.feature.highlight.domain.model.AddHighlightError
 import com.reading.alertpdf.feature.highlight.presentation.components.HighlightColorDialog
 import com.reading.alertpdf.feature.highlight.presentation.composeColor
 import com.reading.alertpdf.feature.reader.presentation.audio.VoiceNoteHelper
+import com.reading.alertpdf.feature.reader.presentation.components.AddCommentSheet
 import com.reading.alertpdf.feature.reader.presentation.components.CommentBubbleOverlay
 import com.reading.alertpdf.feature.reader.presentation.components.CommentDetailDialog
 import com.reading.alertpdf.feature.reader.presentation.components.CommentsSheet
@@ -276,6 +277,24 @@ class ReaderActivity : AppCompatActivity() {
                                 }
                             )
                         }
+                    }
+
+                    if (state.isAddingComment) {
+                        AddCommentSheet(
+                            page = state.pendingCommentAnchor?.page ?: (state.currentPage + 1),
+                            isRecording = isRecordingVoice,
+                            onSendText = { text ->
+                                viewModel.onIntent(ReaderIntent.AddTextComment(text))
+                            },
+                            onToggleRecord = ::toggleVoiceRecording,
+                            onDismiss = {
+                                if (isRecordingVoice) {
+                                    voiceNoteHelper.stopRecording(discard = true)
+                                    isRecordingVoice = false
+                                }
+                                viewModel.onIntent(ReaderIntent.CommentsDismissed)
+                            }
+                        )
                     }
 
                     if (state.isCommentsSheetVisible) {

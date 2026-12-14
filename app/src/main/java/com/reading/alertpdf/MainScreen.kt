@@ -10,13 +10,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.ui.NavDisplay
 import com.reading.alertpdf.feature.library.presentation.details.BookDetailsRoute
 import com.reading.alertpdf.feature.library.presentation.library.LibraryRoute
 import com.reading.alertpdf.feature.reader.presentation.ReaderActivity
-import com.reading.alertpdf.feature.reminders.presentation.reminders.RemindersScreen
+import com.reading.alertpdf.feature.reminders.presentation.reminders.RemindersRoute
 import com.reading.alertpdf.feature.settings.presentation.settings.SettingsScreen
 import com.reading.alertpdf.navigation.AppRoute
 import com.reading.alertpdf.navigation.TopLevelTab
@@ -35,7 +34,7 @@ internal fun MainScreen(modifier: Modifier = Modifier) {
     val navigation = rememberNavigationState()
 
     val entries = navigation.toEntries(
-        entryProvider<NavKey> {
+        entryProvider {
             entry<AppRoute.Library> {
                 val context = LocalContext.current
                 LibraryRoute(
@@ -74,7 +73,7 @@ internal fun MainScreen(modifier: Modifier = Modifier) {
             }
 
             entry<AppRoute.Reminders> {
-                RemindersScreen()
+                RemindersRoute()
             }
 
             entry<AppRoute.Settings> {
@@ -106,9 +105,9 @@ internal fun MainScreen(modifier: Modifier = Modifier) {
         }
     ) { innerPadding ->
         NavDisplay(
-             entries = entries,
-             onBack = navigation::goBack,
-             modifier = Modifier.padding(innerPadding)
+            entries = entries,
+            onBack = navigation::goBack,
+            modifier = Modifier.padding(innerPadding)
         )
     }
 }

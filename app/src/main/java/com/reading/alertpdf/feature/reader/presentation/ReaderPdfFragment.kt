@@ -40,8 +40,11 @@ class ReaderPdfFragment : PdfViewerFragment() {
         documentUri = uri
     }
 
-    /** بيروح لمكان التظليل. لو الـ PDF لسه بيتحمّل، بيستنى لحد ما المحتوى يظهر. */
-    internal fun scrollToHighlight(target: HighlightRect) {
+    internal fun toggleSearch() {
+        isTextSearchActive = !isTextSearchActive
+    }
+
+     internal fun scrollToHighlight(target: HighlightRect) {
         pendingTarget = target
         applyPendingTarget()
     }

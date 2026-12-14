@@ -159,4 +159,7 @@
     <string name="details_see_all">عرض الكل</string>
     <string name="details_reminders_empty">لا توجد تنبيهات لهذا الكتاب بعد.</string>
     <string name="book_reminders_title">تنبيهات الكتاب</string>
+    <string name="reader_search">بحث</string>
+    <string name="reader_share">مشاركة الكتاب</string>
+    <string name="reader_share_error">تعذرت مشاركة هذا الملف.</string>
 </resources>

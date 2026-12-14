@@ -143,4 +143,7 @@
     <string name="details_see_all">See all</string>
     <string name="details_reminders_empty">No reminders for this book yet.</string>
     <string name="book_reminders_title">Book reminders</string>
+    <string name="reader_search">Search</string>
+    <string name="reader_share">Share book</string>
+    <string name="reader_share_error">Could not share this file.</string>
 </resources>

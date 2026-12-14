@@ -25,6 +25,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.ComposeView
 import androidx.core.app.NotificationManagerCompat
+import androidx.core.content.FileProvider
 import androidx.core.net.toUri
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
@@ -126,6 +127,8 @@ class ReaderActivity : AppCompatActivity() {
                             pageCount = book.pageCount,
                             confirmedPage = book.confirmedPage,
                             onBackClick = ::closeReader,
+                            onSearchClick = ::toggleSearch,
+                            onShareClick = { shareBook(book.filePath, book.title) },
                             onConfirmClick = {
                                 viewModel.onIntent(ReaderIntent.ConfirmClicked)
                             }
@@ -330,6 +333,28 @@ class ReaderActivity : AppCompatActivity() {
 
 
 
+    private fun toggleSearch() {
+        val fragment = supportFragmentManager
+            .findFragmentById(R.id.reader_container) as? ReaderPdfFragment
+        fragment?.toggleSearch()
+    }
+
+    private fun shareBook(filePath: String, title: String) {
+        val file = File(filePath)
+        if (!file.exists()) {
+            Toast.makeText(this, R.string.reader_share_error, Toast.LENGTH_SHORT).show()
+            return
+        }
+        val uri = FileProvider.getUriForFile(this, "$packageName.fileprovider", file)
+        val shareIntent = Intent(Intent.ACTION_SEND).apply {
+            type = "application/pdf"
+            putExtra(Intent.EXTRA_STREAM, uri)
+            putExtra(Intent.EXTRA_SUBJECT, title)
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+        startActivity(Intent.createChooser(shareIntent, getString(R.string.reader_share)))
+    }
+
     private fun closeReader() {
         val sourceTaskId = intent.getIntExtra(EXTRA_SOURCE_TASK_ID, INVALID_TASK_ID)
         val activityManager = getSystemService(ActivityManager::class.java)
@@ -424,12 +449,10 @@ class ReaderActivity : AppCompatActivity() {
         }
     }
 
-    /** لو الـ Intent جاي من إشعار تنبيه، بنروح للتظليل ونلغي الإشعار. */
-    private fun handleHighlightIntent(source: Intent) {
+     private fun handleHighlightIntent(source: Intent) {
         val highlightId = source.getLongExtra(EXTRA_HIGHLIGHT_ID, NO_HIGHLIGHT)
         if (highlightId == NO_HIGHLIGHT) return
-        // نمسحه عشان تدوير الشاشة أو إعادة إنشاء الـ Activity ميكرّرش الحركة
-        source.removeExtra(EXTRA_HIGHLIGHT_ID)
+         source.removeExtra(EXTRA_HIGHLIGHT_ID)
         viewModel.onIntent(ReaderIntent.OpenHighlight(highlightId))
     }
 
@@ -456,8 +479,7 @@ class ReaderActivity : AppCompatActivity() {
         }
     }
 
-    /** التنبيه بيتحفظ في كل الأحوال، لكن لو الإشعارات مقفولة المستخدم لازم يعرف. */
-    private fun ensureNotificationsAllowed() {
+     private fun ensureNotificationsAllowed() {
         if (NotificationManagerCompat.from(this).areNotificationsEnabled()) return
         val needsRuntimePermission = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
                 checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) !=

@@ -8,6 +8,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -32,6 +34,8 @@ internal fun ReaderTopBar(
     pageCount: Int,
     confirmedPage: Int,
     onBackClick: () -> Unit,
+    onSearchClick: () -> Unit,
+    onShareClick: () -> Unit,
     onConfirmClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -63,6 +67,18 @@ internal fun ReaderTopBar(
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
+            IconButton(onClick = onSearchClick) {
+                Icon(
+                    Icons.Default.Search,
+                    contentDescription = stringResource(R.string.reader_search)
+                )
+            }
+            IconButton(onClick = onShareClick) {
+                Icon(
+                    Icons.Default.Share,
+                    contentDescription = stringResource(R.string.reader_share)
+                )
+            }
             FilledTonalButton(onClick = onConfirmClick, enabled = currentPage != confirmedPage) {
                 Text(stringResource(R.string.reader_confirm))
             }
@@ -81,6 +97,8 @@ private fun ReaderTopBarPreview() {
             pageCount = 300,
             confirmedPage = 10,
             onBackClick = {},
+            onSearchClick = {},
+            onShareClick = {},
             onConfirmClick = {}
         )
     }

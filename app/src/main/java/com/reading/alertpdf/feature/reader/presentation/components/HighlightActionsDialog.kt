@@ -13,6 +13,9 @@ import com.reading.alertpdf.R
 
 @Composable
 internal fun HighlightActionsDialog(
+    reminderLabel: String?,
+    onAddReminderClick: () -> Unit,
+    onDeleteReminderClick: () -> Unit,
     onChangeColorClick: () -> Unit,
     onDeleteClick: () -> Unit,
     onDismiss: () -> Unit
@@ -22,6 +25,25 @@ internal fun HighlightActionsDialog(
         title = { Text(stringResource(R.string.reader_highlight_manage_title)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                if (reminderLabel != null) {
+                    Text(
+                        text = stringResource(R.string.reminder_scheduled_for, reminderLabel),
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                    TextButton(onClick = onAddReminderClick) {
+                        Text(stringResource(R.string.reminder_edit))
+                    }
+                    TextButton(onClick = onDeleteReminderClick) {
+                        Text(
+                            stringResource(R.string.reminder_delete),
+                            color = MaterialTheme.colorScheme.error
+                        )
+                    }
+                } else {
+                    TextButton(onClick = onAddReminderClick) {
+                        Text(stringResource(R.string.reminder_add))
+                    }
+                }
                 TextButton(onClick = onChangeColorClick) {
                     Text(stringResource(R.string.reader_highlight_change_color))
                 }

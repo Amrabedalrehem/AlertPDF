@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -18,6 +17,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -76,7 +76,8 @@ private val HueSpectrum = listOf(
 internal fun HighlightColorDialog(
     onColorPicked: (HighlightColor) -> Unit,
     onDismiss: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onColorPickedWithReminder: ((HighlightColor) -> Unit)? = null
 ) {
     var selectedColor by remember { mutableStateOf(Color(0xFFFFD600)) }
     var hue by remember { mutableFloatStateOf(50f) }
@@ -135,6 +136,18 @@ internal fun HighlightColorDialog(
                 HighlightPreviewStrip(
                     color = selectedColor.copy(alpha = opacity)
                 )
+
+                if (onColorPickedWithReminder != null) {
+                    OutlinedButton(
+                        onClick = {
+                            val argb = selectedColor.copy(alpha = opacity).toArgb()
+                            onColorPickedWithReminder(HighlightColor(argb))
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(stringResource(R.string.reader_highlight_apply_remind))
+                    }
+                }
             }
         },
         confirmButton = {

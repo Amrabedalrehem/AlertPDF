@@ -1,22 +1,30 @@
 package com.reading.alertpdf.feature.reader.presentation
 
+import android.Manifest
 import android.app.ActivityManager
 import android.app.ActivityOptions
+import android.app.AlarmManager
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.provider.Settings
 import android.view.GestureDetector
 import android.view.MotionEvent
 import android.view.ViewGroup
 import android.widget.LinearLayout
 import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.ComposeView
+import androidx.core.app.NotificationManagerCompat
 import androidx.core.net.toUri
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
@@ -30,11 +38,17 @@ import com.reading.alertpdf.R
 import com.reading.alertpdf.core.designsystem.theme.AlertPDFTheme
 import com.reading.alertpdf.feature.highlight.domain.model.AddHighlightError
 import com.reading.alertpdf.feature.highlight.presentation.components.HighlightColorDialog
+import com.reading.alertpdf.feature.highlight.presentation.composeColor
 import com.reading.alertpdf.feature.reader.presentation.components.DeleteHighlightDialog
 import com.reading.alertpdf.feature.reader.presentation.components.HighlightActionsDialog
 import com.reading.alertpdf.feature.reader.presentation.components.ReaderTopBar
+import com.reading.alertpdf.feature.reminders.presentation.components.AddReminderSheet
 import dagger.hilt.android.AndroidEntryPoint
 import java.io.File
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
 import kotlinx.coroutines.launch
 
 @AndroidEntryPoint
@@ -43,6 +57,13 @@ class ReaderActivity : AppCompatActivity() {
     private val viewModel: ReaderViewModel by viewModels()
     private var leftReaderTask = false
     private var taskDescriptionSet = false
+    private var exactAlarmAllowed by mutableStateOf(true)
+
+    private val notificationPermissionLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        if (!granted) showNotificationsOffDialog()
+    }
 
     private fun updateTaskDescription(title: String) {
         if (taskDescriptionSet) return
@@ -116,6 +137,9 @@ class ReaderActivity : AppCompatActivity() {
                             onColorPicked = { color ->
                                 viewModel.onIntent(ReaderIntent.ColorPicked(color))
                             },
+                            onColorPickedWithReminder = { color ->
+                                viewModel.onIntent(ReaderIntent.ColorPickedWithReminder(color))
+                            },
                             onDismiss = {
                                 viewModel.onIntent(ReaderIntent.ColorPickerDismissed)
                             }
@@ -153,7 +177,40 @@ class ReaderActivity : AppCompatActivity() {
                                 }
                             )
 
+                            state.isAddingReminder -> AddReminderSheet(
+                                quote = selected.text,
+                                page = selected.startPage + 1,
+                                quoteColor = selected.color.composeColor(),
+                                initialTriggerAt = state.selectedReminder?.triggerAt,
+                                isEditing = state.selectedReminder != null,
+                                showExactAlarmHint = !exactAlarmAllowed,
+                                onOpenExactAlarmSettings = ::openExactAlarmSettings,
+                                onSave = { triggerAt ->
+                                    viewModel.onIntent(
+                                        ReaderIntent.ReminderSaveClicked(triggerAt)
+                                    )
+                                },
+                                onDismiss = {
+                                    viewModel.onIntent(
+                                        ReaderIntent.ReminderSheetDismissed
+                                    )
+                                }
+                            )
+
                             else -> HighlightActionsDialog(
+                                reminderLabel = state.selectedReminder?.let {
+                                    formatReminderTime(it.triggerAt)
+                                },
+                                onAddReminderClick = {
+                                    viewModel.onIntent(
+                                        ReaderIntent.HighlightAddReminderClicked
+                                    )
+                                },
+                                onDeleteReminderClick = {
+                                    viewModel.onIntent(
+                                        ReaderIntent.ReminderDeleteClicked
+                                    )
+                                },
                                 onChangeColorClick = {
                                     viewModel.onIntent(
                                         ReaderIntent.HighlightChangeColorClicked
@@ -209,6 +266,8 @@ class ReaderActivity : AppCompatActivity() {
 
         setContentView(root)
 
+        if (savedInstanceState == null) handleHighlightIntent(intent)
+
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
                 launch {
@@ -235,6 +294,27 @@ class ReaderActivity : AppCompatActivity() {
                                 },
                                 Toast.LENGTH_SHORT
                             ).show()
+
+                            is ReaderEffect.ReminderSaved -> Toast.makeText(
+                                this@ReaderActivity,
+                                getString(
+                                    R.string.reminder_saved,
+                                    formatReminderTime(effect.triggerAtMillis)
+                                ),
+                                Toast.LENGTH_SHORT
+                            ).show().also { ensureNotificationsAllowed() }
+
+                            ReaderEffect.ReminderDeleted -> Toast.makeText(
+                                this@ReaderActivity,
+                                R.string.reminder_deleted,
+                                Toast.LENGTH_SHORT
+                            ).show()
+
+                            ReaderEffect.ReminderTimeInPast -> Toast.makeText(
+                                this@ReaderActivity,
+                                R.string.reminder_time_in_past,
+                                Toast.LENGTH_SHORT
+                            ).show()
                         }
                     }
                 }
@@ -242,17 +322,23 @@ class ReaderActivity : AppCompatActivity() {
         }
     }
 
+    private fun formatReminderTime(millis: Long): String =
+        DateTimeFormatter
+            .ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT)
+            .withZone(ZoneId.systemDefault())
+            .format(Instant.ofEpochMilli(millis))
+
 
 
     private fun closeReader() {
         val sourceTaskId = intent.getIntExtra(EXTRA_SOURCE_TASK_ID, INVALID_TASK_ID)
         val activityManager = getSystemService(ActivityManager::class.java)
 
-         val tasks = activityManager.appTasks.filter { task ->
+        val tasks = activityManager.appTasks.filter { task ->
             runCatching { task.taskInfo }.getOrNull() != null
         }
 
-         val targetTask = tasks.firstOrNull { task ->
+        val targetTask = tasks.firstOrNull { task ->
             sourceTaskId != INVALID_TASK_ID && task.taskInfo?.idCompat() == sourceTaskId
         } ?: tasks.firstOrNull { task ->
             task.taskInfo?.baseActivity?.className == MainActivity::class.java.name
@@ -260,7 +346,7 @@ class ReaderActivity : AppCompatActivity() {
 
         val targetTaskId = targetTask?.taskInfo?.idCompat()
 
-         val sourceIsBehind = !leftReaderTask && targetTaskId == sourceTaskId
+        val sourceIsBehind = !leftReaderTask && targetTaskId == sourceTaskId
 
         val backAnimation = ActivityOptions.makeCustomAnimation(
             this,
@@ -269,12 +355,12 @@ class ReaderActivity : AppCompatActivity() {
         ).toBundle()
 
         when {
-             sourceIsBehind -> Unit
+            sourceIsBehind -> Unit
 
-             targetTaskId != null ->
+            targetTaskId != null ->
                 activityManager.moveTaskToFront(targetTaskId, 0, backAnimation)
 
-             else -> startActivity(
+            else -> startActivity(
                 Intent(this, MainActivity::class.java).addFlags(
                     Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_MULTIPLE_TASK
                 ),
@@ -331,11 +417,70 @@ class ReaderActivity : AppCompatActivity() {
         }
 
         fragment.showHighlights(state.highlights)
+
+        state.focusTarget?.let { target ->
+            fragment.scrollToHighlight(target)
+            viewModel.onIntent(ReaderIntent.FocusHandled)
+        }
+    }
+
+    /** لو الـ Intent جاي من إشعار تنبيه، بنروح للتظليل ونلغي الإشعار. */
+    private fun handleHighlightIntent(source: Intent) {
+        val highlightId = source.getLongExtra(EXTRA_HIGHLIGHT_ID, NO_HIGHLIGHT)
+        if (highlightId == NO_HIGHLIGHT) return
+        // نمسحه عشان تدوير الشاشة أو إعادة إنشاء الـ Activity ميكرّرش الحركة
+        source.removeExtra(EXTRA_HIGHLIGHT_ID)
+        viewModel.onIntent(ReaderIntent.OpenHighlight(highlightId))
     }
 
     private fun fail(messageRes: Int) {
         Toast.makeText(this, messageRes, Toast.LENGTH_LONG).show()
         closeReader()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        exactAlarmAllowed = canScheduleExact()
+    }
+
+    private fun canScheduleExact(): Boolean =
+        Build.VERSION.SDK_INT < Build.VERSION_CODES.S ||
+                getSystemService(AlarmManager::class.java).canScheduleExactAlarms()
+
+    private fun openExactAlarmSettings() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return
+        runCatching {
+            startActivity(
+                Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, "package:$packageName".toUri())
+            )
+        }
+    }
+
+    /** التنبيه بيتحفظ في كل الأحوال، لكن لو الإشعارات مقفولة المستخدم لازم يعرف. */
+    private fun ensureNotificationsAllowed() {
+        if (NotificationManagerCompat.from(this).areNotificationsEnabled()) return
+        val needsRuntimePermission = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) !=
+                PackageManager.PERMISSION_GRANTED
+        if (needsRuntimePermission) {
+            notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        } else {
+            showNotificationsOffDialog()
+        }
+    }
+
+    private fun showNotificationsOffDialog() {
+        androidx.appcompat.app.AlertDialog.Builder(this)
+            .setTitle(R.string.reminder_notifications_off_title)
+            .setMessage(R.string.reminder_notifications_off_message)
+            .setPositiveButton(R.string.reminder_open_settings) { _, _ ->
+                startActivity(
+                    Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                        .putExtra(Settings.EXTRA_APP_PACKAGE, packageName)
+                )
+            }
+            .setNegativeButton(R.string.reminder_later, null)
+            .show()
     }
 
     override fun onStop() {
@@ -350,10 +495,12 @@ class ReaderActivity : AppCompatActivity() {
         super.onNewIntent(intent)
         setIntent(intent)
         leftReaderTask = false
+        handleHighlightIntent(intent)
     }
     companion object {
         private const val EXTRA_SOURCE_TASK_ID = "extra_source_task_id"
         private const val INVALID_TASK_ID = -1
+        private const val NO_HIGHLIGHT = -1L
 
         fun intent(
             context: Context,

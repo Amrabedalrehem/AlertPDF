@@ -8,6 +8,7 @@ import androidx.core.util.size
 import androidx.pdf.ExperimentalPdfApi
 import androidx.pdf.Highlight
 import androidx.pdf.PdfDocument
+import androidx.pdf.PdfPoint
 import androidx.pdf.PdfRect
 import androidx.pdf.selection.SelectionMenuComponent
 import androidx.pdf.selection.model.TextSelection
@@ -31,11 +32,32 @@ class ReaderPdfFragment : PdfViewerFragment() {
     private var contentLoaded = false
     private var lastZoomLevel: Float? = null
     private var highlights: List<BookHighlight> = emptyList()
+    private var pendingTarget: HighlightRect? = null
 
     fun open(uri: Uri, startPage: Int) {
         pageToRestore = startPage
         restored = startPage <= 0
         documentUri = uri
+    }
+
+    /** بيروح لمكان التظليل. لو الـ PDF لسه بيتحمّل، بيستنى لحد ما المحتوى يظهر. */
+    internal fun scrollToHighlight(target: HighlightRect) {
+        pendingTarget = target
+        applyPendingTarget()
+    }
+
+    private fun applyPendingTarget() {
+        val view = readerPdfView ?: return
+        if (!contentLoaded) return
+        val target = pendingTarget ?: return
+        pendingTarget = null
+        view.scrollToPosition(
+            PdfPoint(
+                target.page,
+                maxOf(0f, target.left),
+                maxOf(0f, target.top - TARGET_TOP_MARGIN)
+            )
+        )
     }
 
     internal fun showHighlights(items: List<BookHighlight>) {
@@ -78,6 +100,7 @@ class ReaderPdfFragment : PdfViewerFragment() {
             restored = true
             contentLoaded = true
             applyHighlights()
+            applyPendingTarget()
         })
 
         pdfView.addOnViewportChangedListener(object : PdfView.OnViewportChangedListener {
@@ -166,6 +189,7 @@ class ReaderPdfFragment : PdfViewerFragment() {
         const val TAG = "Reader"
         const val READING_LINE_FRACTION = 0.25f
 
-         const val HIT_SLOP = 3f
+        const val HIT_SLOP = 3f
+        const val TARGET_TOP_MARGIN = 60f
     }
 }

@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.reading.alertpdf.core.common.result.AppResult
 import com.reading.alertpdf.feature.highlight.domain.model.HighlightColor
+import com.reading.alertpdf.feature.highlight.domain.model.HighlightRect
 import com.reading.alertpdf.feature.highlight.domain.usecase.AddHighlightUseCase
 import com.reading.alertpdf.feature.highlight.domain.usecase.ChangeHighlightColorUseCase
 import com.reading.alertpdf.feature.highlight.domain.usecase.DeleteHighlightUseCase
@@ -12,9 +13,16 @@ import com.reading.alertpdf.feature.highlight.domain.usecase.ObserveHighlightsUs
 import com.reading.alertpdf.feature.library.domain.usecase.ConfirmReadingPageUseCase
 import com.reading.alertpdf.feature.library.domain.usecase.GetBookUseCase
 import com.reading.alertpdf.feature.library.domain.usecase.SaveLastOpenedPageUseCase
+import com.reading.alertpdf.feature.reminders.domain.model.ReminderStatus
+import com.reading.alertpdf.feature.reminders.domain.notification.ReminderNotifier
+import com.reading.alertpdf.feature.reminders.domain.usecase.CancelReminderUseCase
+import com.reading.alertpdf.feature.reminders.domain.usecase.GetHighlightReminderUseCase
+import com.reading.alertpdf.feature.reminders.domain.usecase.MarkReminderDoneUseCase
+import com.reading.alertpdf.feature.reminders.domain.usecase.ScheduleReminderUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.FlowPreview
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -22,6 +30,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -37,7 +46,12 @@ internal class ReaderViewModel @Inject constructor(
     private val observeHighlights: ObserveHighlightsUseCase,
     private val addHighlight: AddHighlightUseCase,
     private val changeHighlightColor: ChangeHighlightColorUseCase,
-    private val deleteHighlight: DeleteHighlightUseCase
+    private val deleteHighlight: DeleteHighlightUseCase,
+    private val scheduleReminder: ScheduleReminderUseCase,
+    private val getHighlightReminder: GetHighlightReminderUseCase,
+    private val markReminderDone: MarkReminderDoneUseCase,
+    private val reminderNotifier: ReminderNotifier,
+    private val cancelReminder: CancelReminderUseCase
 ) : ViewModel() {
 
     private val bookId: Long = savedStateHandle[EXTRA_BOOK_ID] ?: -1L
@@ -53,6 +67,8 @@ internal class ReaderViewModel @Inject constructor(
         onBufferOverflow = BufferOverflow.DROP_OLDEST
     )
     private var savedPage: Int? = null
+    private var pendingFocusId: Long? = null
+    private var reminderJob: Job? = null
 
     init {
         load()
@@ -74,10 +90,19 @@ internal class ReaderViewModel @Inject constructor(
             is ReaderIntent.HighlightRequested ->
                 _state.update { it.copy(pendingHighlight = PendingHighlight(intent.text, intent.rects)) }
             is ReaderIntent.ColorPicked -> saveHighlight(intent.color)
+            is ReaderIntent.ColorPickedWithReminder -> saveHighlight(intent.color, thenRemind = true)
             ReaderIntent.ColorPickerDismissed -> _state.update { it.copy(pendingHighlight = null) }
 
-            is ReaderIntent.HighlightTapped -> _state.update {
-                it.copy(selectedHighlightId = intent.id, isChangingColor = false, isConfirmingDelete = false)
+            is ReaderIntent.HighlightTapped -> {
+                _state.update {
+                    it.copy(
+                        selectedHighlightId = intent.id,
+                        isChangingColor = false,
+                        isConfirmingDelete = false,
+                        selectedReminder = null
+                    )
+                }
+                observeSelectedReminder(intent.id)
             }
             ReaderIntent.HighlightMenuDismissed -> closeHighlightMenu()
             ReaderIntent.HighlightChangeColorClicked -> _state.update { it.copy(isChangingColor = true) }
@@ -86,6 +111,14 @@ internal class ReaderViewModel @Inject constructor(
             ReaderIntent.HighlightDeleteClicked -> _state.update { it.copy(isConfirmingDelete = true) }
             ReaderIntent.HighlightDeleteDismissed -> _state.update { it.copy(isConfirmingDelete = false) }
             ReaderIntent.HighlightDeleteConfirmed -> deleteSelected()
+
+            ReaderIntent.HighlightAddReminderClicked -> _state.update { it.copy(isAddingReminder = true) }
+            ReaderIntent.ReminderSheetDismissed -> _state.update { it.copy(isAddingReminder = false) }
+            is ReaderIntent.ReminderSaveClicked -> saveReminder(intent.triggerAtMillis)
+
+            is ReaderIntent.OpenHighlight -> openHighlight(intent.highlightId)
+            ReaderIntent.FocusHandled -> _state.update { it.copy(focusTarget = null) }
+            ReaderIntent.ReminderDeleteClicked -> deleteReminder()
         }
     }
 
@@ -110,17 +143,43 @@ internal class ReaderViewModel @Inject constructor(
     private fun observeBookHighlights() {
         viewModelScope.launch {
             observeHighlights(bookId).collect { list ->
-                _state.update { it.copy(highlights = list) }
+                val pending = pendingFocusId
+                var target: HighlightRect? = null
+                if (pending != null) {
+                    pendingFocusId = null
+                    target = list.firstOrNull { it.id == pending }?.rects?.firstRect()
+                }
+                _state.update {
+                    it.copy(highlights = list, focusTarget = target ?: it.focusTarget)
+                }
             }
         }
     }
 
-    private fun saveHighlight(color: HighlightColor) {
+    private fun saveHighlight(color: HighlightColor, thenRemind: Boolean = false) {
         val pending = _state.value.pendingHighlight ?: return
+        val knownIds = _state.value.highlights.map { it.id }.toSet()
         _state.update { it.copy(pendingHighlight = null) }
         viewModelScope.launch {
             val result = addHighlight(bookId, pending.rects, pending.text, color)
-            if (result is AppResult.Failure) _effect.send(ReaderEffect.HighlightRejected(result.error))
+            if (result is AppResult.Failure) {
+                _effect.send(ReaderEffect.HighlightRejected(result.error))
+                return@launch
+            }
+            if (!thenRemind) return@launch
+
+               val newId = observeHighlights(bookId).first().firstOrNull { it.id !in knownIds }?.id
+                ?: return@launch
+            _state.update {
+                it.copy(
+                    selectedHighlightId = newId,
+                    isChangingColor = false,
+                    isConfirmingDelete = false,
+                    isAddingReminder = true,
+                    selectedReminder = null
+                )
+            }
+            observeSelectedReminder(newId)
         }
     }
 
@@ -133,12 +192,77 @@ internal class ReaderViewModel @Inject constructor(
     private fun deleteSelected() {
         val id = _state.value.selectedHighlightId ?: return
         closeHighlightMenu()
-        viewModelScope.launch { deleteHighlight(id) }
+        viewModelScope.launch {
+            // نلغي المنبّه والإشعار الأول، وإلا المنبّه يفضل مسجّل لحد ميعاده
+            getHighlightReminder.getOnce(id)?.let { reminder ->
+                reminderNotifier.cancel(reminder.id)
+                cancelReminder(reminder.id)
+            }
+            deleteHighlight(id)
+        }
+    }
+
+    private fun observeSelectedReminder(highlightId: Long) {
+        reminderJob?.cancel()
+        reminderJob = viewModelScope.launch {
+            getHighlightReminder(highlightId).collect { reminder ->
+                 val upcoming = reminder?.takeIf { it.status == ReminderStatus.PENDING }
+                _state.update { it.copy(selectedReminder = upcoming) }
+            }
+        }
+    }
+
+    private fun deleteReminder() {
+        val reminder = _state.value.selectedReminder ?: return
+        closeHighlightMenu()
+        viewModelScope.launch {
+            reminderNotifier.cancel(reminder.id)
+            cancelReminder(reminder.id)
+            _effect.send(ReaderEffect.ReminderDeleted)
+        }
+    }
+
+     private fun openHighlight(highlightId: Long) {
+        val loaded = _state.value.highlights.firstOrNull { it.id == highlightId }
+        if (loaded != null) {
+            _state.update { it.copy(focusTarget = loaded.rects.firstRect()) }
+        } else {
+             pendingFocusId = highlightId
+        }
+        viewModelScope.launch {
+            val reminder = getHighlightReminder.getOnce(highlightId) ?: return@launch
+            reminderNotifier.cancel(reminder.id)
+            if (reminder.status == ReminderStatus.FIRED) markReminderDone(reminder.id)
+        }
+    }
+
+    private fun List<HighlightRect>.firstRect(): HighlightRect? =
+        minWithOrNull(compareBy({ it.page }, { it.top }))
+
+    private fun saveReminder(triggerAtMillis: Long) {
+        val highlightId = _state.value.selectedHighlightId ?: return
+        viewModelScope.launch {
+            val result = scheduleReminder(highlightId, triggerAtMillis, System.currentTimeMillis())
+            if (result is AppResult.Success) {
+                closeHighlightMenu()
+                _effect.send(ReaderEffect.ReminderSaved(triggerAtMillis))
+            } else {
+                _effect.send(ReaderEffect.ReminderTimeInPast)
+            }
+        }
     }
 
     private fun closeHighlightMenu() {
+        reminderJob?.cancel()
+        reminderJob = null
         _state.update {
-            it.copy(selectedHighlightId = null, isChangingColor = false, isConfirmingDelete = false)
+            it.copy(
+                selectedHighlightId = null,
+                isChangingColor = false,
+                isConfirmingDelete = false,
+                isAddingReminder = false,
+                selectedReminder = null
+            )
         }
     }
 

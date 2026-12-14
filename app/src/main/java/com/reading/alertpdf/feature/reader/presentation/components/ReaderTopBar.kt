@@ -9,8 +9,10 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Comment
+import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.filled.ViewAgenda
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -26,6 +28,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.reading.alertpdf.R
 import com.reading.alertpdf.core.designsystem.theme.AlertPDFTheme
+import com.reading.alertpdf.feature.reader.presentation.ReaderViewMode
 import com.reading.alertpdf.ui.theme.Dimens
 
 @Composable
@@ -34,8 +37,10 @@ internal fun ReaderTopBar(
     currentPage: Int,
     pageCount: Int,
     confirmedPage: Int,
+    viewMode: ReaderViewMode,
     onBackClick: () -> Unit,
     onSearchClick: () -> Unit,
+    onToggleViewMode: () -> Unit,
     onCommentsClick: () -> Unit,
     onShareClick: () -> Unit,
     onConfirmClick: () -> Unit,
@@ -69,10 +74,22 @@ internal fun ReaderTopBar(
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
-            IconButton(onClick = onSearchClick) {
+            if (viewMode == ReaderViewMode.VERTICAL) {
+                IconButton(onClick = onSearchClick) {
+                    Icon(
+                        Icons.Default.Search,
+                        contentDescription = stringResource(R.string.reader_search)
+                    )
+                }
+            }
+            IconButton(onClick = onToggleViewMode) {
                 Icon(
-                    Icons.Default.Search,
-                    contentDescription = stringResource(R.string.reader_search)
+                    imageVector = if (viewMode == ReaderViewMode.VERTICAL) {
+                        Icons.AutoMirrored.Filled.MenuBook
+                    } else {
+                        Icons.Default.ViewAgenda
+                    },
+                    contentDescription = stringResource(R.string.reader_view_mode_toggle)
                 )
             }
             IconButton(onClick = onCommentsClick) {
@@ -104,8 +121,10 @@ private fun ReaderTopBarPreview() {
             currentPage = 12,
             pageCount = 300,
             confirmedPage = 10,
+            viewMode = ReaderViewMode.VERTICAL,
             onBackClick = {},
             onSearchClick = {},
+            onToggleViewMode = {},
             onCommentsClick = {},
             onShareClick = {},
             onConfirmClick = {}

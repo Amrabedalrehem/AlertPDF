@@ -178,4 +178,7 @@
     <string name="reader_comment_edit">تعديل</string>
     <string name="reader_comment_save">حفظ</string>
     <string name="reader_comment_detail_title">تعليق • صفحة %1$d</string>
+    <string name="reader_view_mode_toggle">تبديل طريقة العرض</string>
+    <string name="reader_view_mode_vertical">عرض بالطول</string>
+    <string name="reader_view_mode_horizontal">صفحة بصفحة بالعرض</string>
 </resources>

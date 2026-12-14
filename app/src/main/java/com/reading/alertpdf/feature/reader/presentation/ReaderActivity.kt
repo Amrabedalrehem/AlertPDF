@@ -14,6 +14,7 @@ import android.os.Bundle
 import android.provider.Settings
 import android.view.GestureDetector
 import android.view.MotionEvent
+import android.view.View
 import android.view.ViewGroup
 import android.widget.FrameLayout
 import android.widget.LinearLayout
@@ -48,6 +49,7 @@ import com.reading.alertpdf.feature.reader.presentation.components.CommentDetail
 import com.reading.alertpdf.feature.reader.presentation.components.CommentsSheet
 import com.reading.alertpdf.feature.reader.presentation.components.DeleteHighlightDialog
 import com.reading.alertpdf.feature.reader.presentation.components.HighlightActionsDialog
+import com.reading.alertpdf.feature.reader.presentation.components.HorizontalPagePdfViewer
 import com.reading.alertpdf.feature.reader.presentation.components.ReaderTopBar
 import com.reading.alertpdf.feature.reminders.presentation.components.AddReminderSheet
 import dagger.hilt.android.AndroidEntryPoint
@@ -69,6 +71,10 @@ class ReaderActivity : AppCompatActivity() {
     private var playingCommentId by mutableStateOf<Long?>(null)
     private var visiblePageLocations by mutableStateOf<Map<Int, RectF>>(emptyMap())
     private var currentZoomLevel by mutableStateOf(1f)
+    private var lastViewMode: ReaderViewMode? = null
+    private lateinit var pdfContainerView: FragmentContainerView
+    private lateinit var commentOverlayView: ComposeView
+    private lateinit var horizontalViewerView: ComposeView
     private val voiceNoteHelper by lazy { VoiceNoteHelper(this) }
 
     private val notificationPermissionLauncher = registerForActivityResult(
@@ -147,8 +153,18 @@ class ReaderActivity : AppCompatActivity() {
                             currentPage = state.currentPage + 1,
                             pageCount = book.pageCount,
                             confirmedPage = book.confirmedPage,
+                            viewMode = state.viewMode,
                             onBackClick = ::closeReader,
                             onSearchClick = ::toggleSearch,
+                            onToggleViewMode = {
+                                val nextLabel = if (state.viewMode == ReaderViewMode.VERTICAL) {
+                                    R.string.reader_view_mode_horizontal
+                                } else {
+                                    R.string.reader_view_mode_vertical
+                                }
+                                viewModel.onIntent(ReaderIntent.ToggleViewMode)
+                                Toast.makeText(this@ReaderActivity, nextLabel, Toast.LENGTH_SHORT).show()
+                            },
                             onCommentsClick = {
                                 viewModel.onIntent(ReaderIntent.CommentsClicked())
                             },
@@ -337,7 +353,7 @@ class ReaderActivity : AppCompatActivity() {
 
         val container = FragmentContainerView(this).apply {
             id = R.id.reader_container
-        }
+        }.also { pdfContainerView = it }
 
         val commentOverlay = ComposeView(this).apply {
             setContent {
@@ -353,7 +369,27 @@ class ReaderActivity : AppCompatActivity() {
                     )
                 }
             }
-        }
+        }.also { commentOverlayView = it }
+
+        val horizontalViewer = ComposeView(this).apply {
+            visibility = View.GONE
+            setContent {
+                AlertPDFTheme {
+                    val state by viewModel.state.collectAsStateWithLifecycle()
+                    val book = state.book
+                    if (book != null && state.viewMode == ReaderViewMode.HORIZONTAL_PAGE) {
+                        HorizontalPagePdfViewer(
+                            filePath = book.filePath,
+                            pageCount = book.pageCount,
+                            currentPage = state.currentPage,
+                            onPageChanged = { page ->
+                                viewModel.onIntent(ReaderIntent.PageChanged(page))
+                            }
+                        )
+                    }
+                }
+            }
+        }.also { horizontalViewerView = it }
 
         val readerContent = FrameLayout(this).apply {
             addView(
@@ -365,6 +401,13 @@ class ReaderActivity : AppCompatActivity() {
             )
             addView(
                 commentOverlay,
+                FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.MATCH_PARENT
+                )
+            )
+            addView(
+                horizontalViewer,
                 FrameLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT,
                     ViewGroup.LayoutParams.MATCH_PARENT
@@ -583,6 +626,16 @@ class ReaderActivity : AppCompatActivity() {
         }
 
         fragment.showHighlights(state.highlights)
+
+        val isVertical = state.viewMode == ReaderViewMode.VERTICAL
+        pdfContainerView.visibility = if (isVertical) View.VISIBLE else View.GONE
+        commentOverlayView.visibility = if (isVertical) View.VISIBLE else View.GONE
+        horizontalViewerView.visibility = if (isVertical) View.GONE else View.VISIBLE
+
+        if (lastViewMode == ReaderViewMode.HORIZONTAL_PAGE && isVertical) {
+            fragment.scrollToPage(state.currentPage)
+        }
+        lastViewMode = state.viewMode
 
         state.focusTarget?.let { target ->
             fragment.scrollToHighlight(target)

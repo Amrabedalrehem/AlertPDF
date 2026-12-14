@@ -93,6 +93,14 @@ internal class ReaderViewModel @Inject constructor(
                 _state.update { it.copy(currentPage = intent.page) }
                 pageChanges.tryEmit(intent.page)
             }
+            ReaderIntent.ToggleViewMode -> _state.update {
+                val nextMode = if (it.viewMode == ReaderViewMode.VERTICAL) {
+                    ReaderViewMode.HORIZONTAL_PAGE
+                } else {
+                    ReaderViewMode.VERTICAL
+                }
+                it.copy(viewMode = nextMode)
+            }
             ReaderIntent.ConfirmClicked -> confirm()
             ReaderIntent.Stopped -> save(_state.value.currentPage)
 

@@ -46,6 +46,12 @@ class ReaderPdfFragment : PdfViewerFragment() {
         isTextSearchActive = !isTextSearchActive
     }
 
+    internal fun scrollToPage(page: Int) {
+        val view = readerPdfView ?: return
+        if (!contentLoaded) return
+        view.scrollToPage(page)
+    }
+
      internal fun scrollToHighlight(target: HighlightRect) {
         pendingTarget = target
         applyPendingTarget()

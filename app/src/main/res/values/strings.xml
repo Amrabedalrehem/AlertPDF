@@ -162,4 +162,7 @@
     <string name="reader_comment_edit">Edit</string>
     <string name="reader_comment_save">Save</string>
     <string name="reader_comment_detail_title">Comment • Page %1$d</string>
+    <string name="reader_view_mode_toggle">Switch reading layout</string>
+    <string name="reader_view_mode_vertical">Vertical scroll</string>
+    <string name="reader_view_mode_horizontal">Page by page</string>
 </resources>

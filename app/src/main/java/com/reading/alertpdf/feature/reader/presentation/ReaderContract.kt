@@ -11,6 +11,11 @@ import com.reading.alertpdf.feature.reminders.domain.model.Reminder
 internal const val EXTRA_BOOK_ID = "book_id"
 internal const val EXTRA_HIGHLIGHT_ID = "highlight_id"
 
+internal enum class ReaderViewMode {
+    VERTICAL,
+    HORIZONTAL_PAGE
+}
+
 internal data class PendingHighlight(val text: String, val rects: List<HighlightRect>)
 
 internal data class CommentAnchor(val page: Int, val x: Float, val y: Float)
@@ -20,6 +25,7 @@ internal data class ReaderState(
     val book: Book? = null,
     val notFound: Boolean = false,
     val currentPage: Int = 0,
+    val viewMode: ReaderViewMode = ReaderViewMode.VERTICAL,
     val highlights: List<BookHighlight> = emptyList(),
     val pendingHighlight: PendingHighlight? = null,
     val selectedHighlightId: Long? = null,
@@ -37,6 +43,7 @@ internal data class ReaderState(
 
 internal sealed interface ReaderIntent {
     data class PageChanged(val page: Int) : ReaderIntent
+    data object ToggleViewMode : ReaderIntent
     data object ConfirmClicked : ReaderIntent
     data object Stopped : ReaderIntent
 

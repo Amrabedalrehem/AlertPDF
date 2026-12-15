@@ -2,17 +2,23 @@ package com.reading.alertpdf
 
 import android.content.Intent
 import android.os.Bundle
-import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
+import com.reading.alertpdf.core.designsystem.component.AppSnackbarHost
 import com.reading.alertpdf.core.designsystem.theme.AlertPDFTheme
 import com.reading.alertpdf.feature.reader.presentation.ReaderActivity
 import com.reading.alertpdf.navigation.AppNavHost
@@ -23,6 +29,7 @@ import kotlinx.coroutines.launch
 class MainActivity : ComponentActivity() {
 
     private val appViewModel: AppViewModel by viewModels()
+    private val snackbarHostState = SnackbarHostState()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         val splashScreen = installSplashScreen()
@@ -47,11 +54,9 @@ class MainActivity : ComponentActivity() {
                                 sourceTaskId = taskId
                             )
                         )
-                        AppEffect.ExternalOpenFailed -> Toast.makeText(
-                            this@MainActivity,
-                            R.string.reader_error_load,
-                            Toast.LENGTH_SHORT
-                        ).show()
+                        AppEffect.ExternalOpenFailed -> launch {
+                            snackbarHostState.showSnackbar(getString(R.string.reader_error_load))
+                        }
                     }
                 }
             }
@@ -60,7 +65,15 @@ class MainActivity : ComponentActivity() {
         setContent {
             val state by appViewModel.state.collectAsStateWithLifecycle()
             AlertPDFTheme {
-                state.hasSeenOnboarding?.let { AppNavHost(hasSeenOnboarding = it) }
+                Box(modifier = Modifier.fillMaxSize()) {
+                    state.hasSeenOnboarding?.let { AppNavHost(hasSeenOnboarding = it) }
+                    AppSnackbarHost(
+                        hostState = snackbarHostState,
+                        modifier = Modifier
+                            .align(Alignment.BottomCenter)
+                            .navigationBarsPadding()
+                    )
+                }
             }
         }
     }

@@ -17,6 +17,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import com.reading.alertpdf.R
 import com.reading.alertpdf.core.designsystem.component.AppButton
+import com.reading.alertpdf.core.designsystem.component.AppSnackbarHost
 import com.reading.alertpdf.core.designsystem.theme.AlertPDFTheme
 import com.reading.alertpdf.feature.onboarding.presentation.components.HighlightReminderIllustration
 import com.reading.alertpdf.feature.onboarding.presentation.components.NotificationJumpIllustration
@@ -55,7 +56,7 @@ internal fun OnboardingRoute(
 
     Scaffold(
         modifier = modifier,
-        snackbarHost = { SnackbarHost(snackbarHostState) }
+        snackbarHost = { AppSnackbarHost(snackbarHostState) }
     ) { padding ->
         OnboardingScreen(state, viewModel::onIntent, Modifier.padding(padding))
     }

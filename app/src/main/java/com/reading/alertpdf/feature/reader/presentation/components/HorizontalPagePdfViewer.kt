@@ -9,6 +9,7 @@ import android.os.ParcelFileDescriptor
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -42,6 +43,8 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.BlendMode
@@ -61,6 +64,8 @@ import com.reading.alertpdf.feature.comment.domain.model.BookComment
 import com.reading.alertpdf.feature.highlight.domain.model.BookHighlight
 import com.reading.alertpdf.feature.highlight.domain.model.HighlightRect
 import com.reading.alertpdf.feature.highlight.presentation.composeColor
+import com.reading.alertpdf.ui.theme.Dimens
+import com.reading.alertpdf.ui.theme.OutlineSubtle
 import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -118,7 +123,7 @@ internal fun HorizontalPagePdfViewer(
         beyondViewportPageCount = 1,
         modifier = modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.surfaceVariant)
+            .background(MaterialTheme.colorScheme.background)
     ) { pageIndex ->
         PdfPageBitmap(
             rendererHolder = rendererHolder,
@@ -147,7 +152,9 @@ private fun PdfPageBitmap(
     onCommentRequested: (page: Int, x: Float, y: Float) -> Unit
 ) {
     BoxWithConstraints(
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(Dimens.SpaceMd),
         contentAlignment = Alignment.Center
     ) {
         val density = LocalDensity.current
@@ -196,6 +203,7 @@ private fun PdfPageBitmap(
 
             val selectionColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)
 
+            val pageShape = RoundedCornerShape(16.dp)
             Box(
                 modifier = Modifier
                     .size(fittedWidthDp, fittedHeightDp)
@@ -204,6 +212,10 @@ private fun PdfPageBitmap(
                         scaleY = scale
                         compositingStrategy = CompositingStrategy.Offscreen
                     }
+                    .shadow(elevation = 2.dp, shape = pageShape)
+                    .clip(pageShape)
+                    .background(MaterialTheme.colorScheme.surface)
+                    .border(1.dp, OutlineSubtle, pageShape)
                     .pointerInput(pageIndex, pageScaleX, pageScaleY) {
                         detectTapGestures(
                             onDoubleTap = {

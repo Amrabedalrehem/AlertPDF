@@ -52,6 +52,7 @@ import com.reading.alertpdf.feature.reader.presentation.components.CommentsSheet
 import com.reading.alertpdf.feature.reader.presentation.components.DeleteHighlightDialog
 import com.reading.alertpdf.feature.reader.presentation.components.HighlightActionsDialog
 import com.reading.alertpdf.feature.reader.presentation.components.HorizontalPagePdfViewer
+import com.reading.alertpdf.feature.reader.presentation.components.ReaderBottomBar
 import com.reading.alertpdf.feature.reader.presentation.components.ReaderTopBar
 import com.reading.alertpdf.feature.reminders.presentation.components.AddReminderSheet
 import dagger.hilt.android.AndroidEntryPoint
@@ -155,9 +156,6 @@ class ReaderActivity : AppCompatActivity() {
                     state.book?.let { book ->
                         ReaderTopBar(
                             title = book.title,
-                            currentPage = state.currentPage + 1,
-                            pageCount = book.pageCount,
-                            confirmedPage = book.confirmedPage,
                             viewMode = state.viewMode,
                             onBackClick = ::closeReader,
                             onSearchClick = ::toggleSearch,
@@ -173,10 +171,7 @@ class ReaderActivity : AppCompatActivity() {
                             onCommentsClick = {
                                 viewModel.onIntent(ReaderIntent.CommentsClicked())
                             },
-                            onShareClick = { shareBook(book.filePath, book.title) },
-                            onConfirmClick = {
-                                viewModel.onIntent(ReaderIntent.ConfirmClicked)
-                            }
+                            onShareClick = { shareBook(book.filePath, book.title) }
                         )
                     }
 
@@ -466,6 +461,25 @@ class ReaderActivity : AppCompatActivity() {
             )
         }
 
+        val bottomBar = ComposeView(this).apply {
+            setContent {
+                AlertPDFTheme {
+                    val state by viewModel.state.collectAsStateWithLifecycle()
+
+                    state.book?.let { book ->
+                        ReaderBottomBar(
+                            currentPage = state.currentPage + 1,
+                            pageCount = book.pageCount,
+                            confirmedPage = book.confirmedPage,
+                            onConfirmClick = {
+                                viewModel.onIntent(ReaderIntent.ConfirmClicked)
+                            }
+                        )
+                    }
+                }
+            }
+        }
+
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
 
@@ -483,6 +497,14 @@ class ReaderActivity : AppCompatActivity() {
                     ViewGroup.LayoutParams.MATCH_PARENT,
                     0,
                     1f
+                )
+            )
+
+            addView(
+                bottomBar,
+                LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT
                 )
             )
         }

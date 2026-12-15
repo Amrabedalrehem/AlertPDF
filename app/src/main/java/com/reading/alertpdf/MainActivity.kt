@@ -26,6 +26,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
+import com.reading.alertpdf.core.designsystem.component.AppBackgroundContainer
 import com.reading.alertpdf.core.designsystem.component.AppSnackbarHost
 import com.reading.alertpdf.core.designsystem.theme.AlertPDFTheme
 import com.reading.alertpdf.feature.reader.presentation.ReaderActivity
@@ -95,14 +96,16 @@ class MainActivity : ComponentActivity() {
 
             CompositionLocalProvider(LocalLayoutDirection provides layoutDirection) {
                 AlertPDFTheme {
-                    Box(modifier = Modifier.fillMaxSize()) {
-                        state.hasSeenOnboarding?.let { AppNavHost(hasSeenOnboarding = it) }
-                        AppSnackbarHost(
-                            hostState = snackbarHostState,
-                            modifier = Modifier
-                                .align(Alignment.BottomCenter)
-                                .navigationBarsPadding()
-                        )
+                    AppBackgroundContainer(background = state.appBackground) {
+                        Box(modifier = Modifier.fillMaxSize()) {
+                            state.hasSeenOnboarding?.let { AppNavHost(hasSeenOnboarding = it) }
+                            AppSnackbarHost(
+                                hostState = snackbarHostState,
+                                modifier = Modifier
+                                    .align(Alignment.BottomCenter)
+                                    .navigationBarsPadding()
+                            )
+                        }
                     }
                 }
             }

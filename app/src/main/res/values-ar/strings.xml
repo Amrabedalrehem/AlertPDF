@@ -223,9 +223,15 @@
     <string name="settings_icon_dark">داكن</string>
     <string name="settings_app_background">خلفية التطبيق</string>
     <string name="settings_background_white_subtitle">لون: أبيض نقي</string>
+    <string name="settings_background_lavender_subtitle">لون: لافندر</string>
+    <string name="settings_background_warm_subtitle">لون: دافئ</string>
+    <string name="settings_background_indigo_subtitle">لون: نيلي</string>
+    <string name="settings_background_custom_subtitle">صورة مخصصة</string>
     <string name="settings_bg_white">أبيض</string>
     <string name="settings_bg_lavender">لافندر</string>
     <string name="settings_bg_warm">دافئ</string>
     <string name="settings_bg_indigo">نيلي</string>
     <string name="settings_add_bg_image">إضافة صورة كخلفية</string>
+    <string name="settings_change_bg_image">تغيير صورة الخلفية</string>
+    <string name="settings_bg_image_error">تعذر حفظ صورة الخلفية.</string>
 </resources>

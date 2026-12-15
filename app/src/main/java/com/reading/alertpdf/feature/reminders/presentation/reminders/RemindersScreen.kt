@@ -25,6 +25,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -34,6 +35,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.reading.alertpdf.R
+import com.reading.alertpdf.core.designsystem.component.AppScreenHeader
 import com.reading.alertpdf.core.designsystem.component.ReminderEmptyIllustration
 import com.reading.alertpdf.core.designsystem.component.ReminderEmptyState
 import com.reading.alertpdf.core.designsystem.theme.AlertPDFTheme
@@ -97,22 +99,15 @@ internal fun RemindersScreen(
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
     ) {
-        Surface(
-            color = MaterialTheme.colorScheme.surface,
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Text(
-                text = stringResource(R.string.tab_reminders),
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold,
-                modifier = Modifier.padding(horizontal = Dimens.SpaceMd, vertical = Dimens.SpaceMd)
-            )
-        }
-        HorizontalDivider(color = OutlineSubtle, thickness = 1.dp)
+        AppScreenHeader(
+            iconRes = R.drawable.ic_notifications,
+            title = stringResource(R.string.tab_reminders),
+            modifier = Modifier.padding(horizontal = Dimens.SpaceMd, vertical = Dimens.SpaceSm)
+        )
 
         TabRow(
             selectedTabIndex = state.selectedTab.ordinal,
-            containerColor = MaterialTheme.colorScheme.surface,
+            containerColor = Color.Transparent,
             contentColor = MaterialTheme.colorScheme.primary,
             divider = { HorizontalDivider(color = OutlineSubtle, thickness = 1.dp) }
         ) {

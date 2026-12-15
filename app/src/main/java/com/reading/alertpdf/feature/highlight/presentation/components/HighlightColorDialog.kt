@@ -35,6 +35,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.stringResource
@@ -134,13 +135,13 @@ internal fun HighlightColorDialog(
                 }
 
                 HighlightPreviewStrip(
-                    color = selectedColor.copy(alpha = opacity)
+                    color = selectedColor.blendWithWhite(opacity)
                 )
 
                 if (onColorPickedWithReminder != null) {
                     OutlinedButton(
                         onClick = {
-                            val argb = selectedColor.copy(alpha = opacity).toArgb()
+                            val argb = selectedColor.blendWithWhite(opacity).toArgb()
                             onColorPickedWithReminder(HighlightColor(argb))
                         },
                         modifier = Modifier.fillMaxWidth()
@@ -153,7 +154,7 @@ internal fun HighlightColorDialog(
         confirmButton = {
             TextButton(
                 onClick = {
-                    val argb = selectedColor.copy(alpha = opacity).toArgb()
+                    val argb = selectedColor.blendWithWhite(opacity).toArgb()
                     onColorPicked(HighlightColor(argb))
                 }
             ) {
@@ -337,6 +338,9 @@ private fun HighlightPreviewStrip(
         )
     }
 }
+
+private fun Color.blendWithWhite(opacity: Float): Color =
+    lerp(Color.White, this, opacity.coerceIn(0f, 1f)).copy(alpha = 1f)
 
 @Preview(showBackground = true)
 @Composable

@@ -23,8 +23,11 @@ import com.reading.alertpdf.feature.highlight.presentation.overlayArgb
 class ReaderPdfFragment : PdfViewerFragment() {
 
     var onPageChanged: ((Int) -> Unit)? = null
+    var onViewportChanged: ((Map<Int, RectF>, Float) -> Unit)? = null
+    var onDocumentLoaded: ((PdfDocument) -> Unit)? = null
     var onLoadFailed: (() -> Unit)? = null
     internal var onHighlightRequested: ((String, List<HighlightRect>) -> Unit)? = null
+    internal var onCommentRequested: ((Int, Float, Float) -> Unit)? = null
 
     private var readerPdfView: PdfView? = null
     private var pageToRestore: Int? = null
@@ -40,8 +43,17 @@ class ReaderPdfFragment : PdfViewerFragment() {
         documentUri = uri
     }
 
-    /** بيروح لمكان التظليل. لو الـ PDF لسه بيتحمّل، بيستنى لحد ما المحتوى يظهر. */
-    internal fun scrollToHighlight(target: HighlightRect) {
+    internal fun toggleSearch() {
+        isTextSearchActive = !isTextSearchActive
+    }
+
+    internal fun scrollToPage(page: Int) {
+        val view = readerPdfView ?: return
+        if (!contentLoaded) return
+        view.scrollToPage(page)
+    }
+
+     internal fun scrollToHighlight(target: HighlightRect) {
         pendingTarget = target
         applyPendingTarget()
     }
@@ -114,6 +126,11 @@ class ReaderPdfFragment : PdfViewerFragment() {
                     applyHighlights()
                 }
                 lastZoomLevel = zoomLevel
+                val locationsMap = HashMap<Int, RectF>(pageLocations.size)
+                for (i in 0 until pageLocations.size) {
+                    locationsMap[pageLocations.keyAt(i)] = RectF(pageLocations.valueAt(i))
+                }
+                onViewportChanged?.invoke(locationsMap, zoomLevel)
                 if (!restored) return
                 onPageChanged?.invoke(dominantPage(pdfView, firstVisiblePage, pageLocations))
             }
@@ -123,12 +140,21 @@ class ReaderPdfFragment : PdfViewerFragment() {
             override fun onPrepareSelectionMenuItems(
                 components: MutableList<androidx.pdf.selection.ContextMenuComponent>
             ) {
-                val label = context?.getString(R.string.reader_highlight_menu) ?: return
-                components.add(
-                    SelectionMenuComponent("reader_highlight", label, null) {
-                        requestHighlight()
-                        close()
-                    }
+                val ctx = context ?: return
+                val highlightLabel = ctx.getString(R.string.reader_highlight_menu)
+                val commentLabel = ctx.getString(R.string.reader_comment_add_action)
+                components.addAll(
+                    0,
+                    listOf(
+                        SelectionMenuComponent("reader_highlight", highlightLabel, highlightLabel) {
+                            requestHighlight()
+                            close()
+                        },
+                        SelectionMenuComponent("reader_comment", commentLabel, commentLabel) {
+                            requestComment()
+                            close()
+                        }
+                    )
                 )
             }
         })
@@ -156,6 +182,15 @@ class ReaderPdfFragment : PdfViewerFragment() {
         view.clearCurrentSelection()
     }
 
+    private fun requestComment() {
+        val view = readerPdfView ?: return
+        val selection = view.currentSelection as? TextSelection ?: return
+        val first = selection.bounds.firstOrNull() ?: return
+        val centerX = (first.left + first.right) / 2f
+        onCommentRequested?.invoke(first.pageNum, centerX, first.top)
+        view.clearCurrentSelection()
+    }
+
     private fun applyHighlights() {
         val view = readerPdfView ?: return
         if (!contentLoaded) return
@@ -178,6 +213,7 @@ class ReaderPdfFragment : PdfViewerFragment() {
 
     override fun onLoadDocumentSuccess(document: PdfDocument) {
         Log.d(TAG, "loaded pages=${document.pageCount}")
+        onDocumentLoaded?.invoke(document)
     }
 
     override fun onLoadDocumentError(error: Throwable) {

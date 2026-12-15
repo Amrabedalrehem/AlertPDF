@@ -3,6 +3,7 @@ package com.reading.alertpdf.feature.reminders.presentation.reminders
 import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -13,7 +14,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Tab
 import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
@@ -37,6 +40,8 @@ import com.reading.alertpdf.feature.reader.presentation.ReaderActivity
 import com.reading.alertpdf.feature.reminders.domain.model.ReminderListItem
 import com.reading.alertpdf.feature.reminders.domain.model.ReminderStatus
 import com.reading.alertpdf.feature.reminders.presentation.components.ReminderCard
+import com.reading.alertpdf.ui.theme.Dimens
+import com.reading.alertpdf.ui.theme.OutlineSubtle
 
 
 private tailrec fun Context.findActivity(): Activity? =
@@ -85,24 +90,61 @@ internal fun RemindersScreen(
     onIntent: (RemindersIntent) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Column(modifier = modifier.fillMaxSize()) {
-        Text(
-            text = stringResource(R.string.tab_reminders),
-            style = MaterialTheme.typography.titleLarge,
-            fontWeight = FontWeight.Bold,
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 16.dp)
-        )
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
+    ) {
+        Surface(
+            color = MaterialTheme.colorScheme.surface,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text(
+                text = stringResource(R.string.tab_reminders),
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.padding(horizontal = Dimens.SpaceMd, vertical = Dimens.SpaceMd)
+            )
+        }
+        HorizontalDivider(color = OutlineSubtle, thickness = 1.dp)
 
-        TabRow(selectedTabIndex = state.selectedTab.ordinal) {
+        TabRow(
+            selectedTabIndex = state.selectedTab.ordinal,
+            containerColor = MaterialTheme.colorScheme.surface,
+            contentColor = MaterialTheme.colorScheme.primary,
+            divider = { HorizontalDivider(color = OutlineSubtle, thickness = 1.dp) }
+        ) {
             Tab(
                 selected = state.selectedTab == RemindersTab.Upcoming,
                 onClick = { onIntent(RemindersIntent.TabSelected(RemindersTab.Upcoming)) },
-                text = { Text(stringResource(R.string.reminders_tab_upcoming, state.upcoming.size)) }
+                selectedContentColor = MaterialTheme.colorScheme.primary,
+                unselectedContentColor = MaterialTheme.colorScheme.outline,
+                text = {
+                    Text(
+                        text = stringResource(R.string.reminders_tab_upcoming, state.upcoming.size),
+                        fontWeight = if (state.selectedTab == RemindersTab.Upcoming) {
+                            FontWeight.SemiBold
+                        } else {
+                            FontWeight.Normal
+                        }
+                    )
+                }
             )
             Tab(
                 selected = state.selectedTab == RemindersTab.Finished,
                 onClick = { onIntent(RemindersIntent.TabSelected(RemindersTab.Finished)) },
-                text = { Text(stringResource(R.string.reminders_tab_finished, state.finished.size)) }
+                selectedContentColor = MaterialTheme.colorScheme.primary,
+                unselectedContentColor = MaterialTheme.colorScheme.outline,
+                text = {
+                    Text(
+                        text = stringResource(R.string.reminders_tab_finished, state.finished.size),
+                        fontWeight = if (state.selectedTab == RemindersTab.Finished) {
+                            FontWeight.SemiBold
+                        } else {
+                            FontWeight.Normal
+                        }
+                    )
+                }
             )
         }
 

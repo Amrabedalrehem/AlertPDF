@@ -1,6 +1,8 @@
 package com.reading.alertpdf.feature.library.domain.model
 
 internal sealed interface AddBookResult {
-    data object Added : AddBookResult
-    data class AlreadyExists(val bookId: Long) : AddBookResult
+    val bookId: Long
+
+    data class Added(override val bookId: Long) : AddBookResult
+    data class AlreadyExists(override val bookId: Long) : AddBookResult
 }

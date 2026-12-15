@@ -54,8 +54,8 @@ internal class BookRepositoryImpl @Inject constructor(
                 bookDao.updateLastReadAt(existing.id, System.currentTimeMillis())
                 AppResult.Success(AddBookResult.AlreadyExists(existing.id))
             } else {
-                bookDao.insert(pdf.toEntity(addedAtMillis = System.currentTimeMillis()))
-                AppResult.Success(AddBookResult.Added)
+                val id = bookDao.insert(pdf.toEntity(addedAtMillis = System.currentTimeMillis()))
+                AppResult.Success(AddBookResult.Added(id))
             }
         } catch (e: Exception) {
             pdfStorage.delete(pdf.file.absolutePath)

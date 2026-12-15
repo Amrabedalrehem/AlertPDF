@@ -4,6 +4,8 @@ import android.content.Context
 import androidx.room3.Room
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import com.reading.alertpdf.core.database.AppDatabase
+import com.reading.alertpdf.core.database.MIGRATION_4_5
+import com.reading.alertpdf.feature.comment.data.local.CommentDao
 import com.reading.alertpdf.feature.highlight.data.local.HighlightDao
 import com.reading.alertpdf.feature.library.data.local.BookDao
 import com.reading.alertpdf.feature.reminders.data.local.ReminderDao
@@ -29,6 +31,7 @@ internal object DatabaseModule {
         name = context.getDatabasePath("alertpdf.db").absolutePath
     )
         .setDriver(BundledSQLiteDriver())
+        .addMigrations(MIGRATION_4_5)
         .setQueryCoroutineContext(dispatcher)
         .build()
 
@@ -39,4 +42,7 @@ internal object DatabaseModule {
 
     @Provides
     fun provideReminderDao(database: AppDatabase): ReminderDao = database.reminderDao()
+
+    @Provides
+    fun provideCommentDao(database: AppDatabase): CommentDao = database.commentDao()
 }

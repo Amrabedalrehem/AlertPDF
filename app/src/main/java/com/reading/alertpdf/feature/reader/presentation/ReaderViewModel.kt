@@ -4,6 +4,11 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.reading.alertpdf.core.common.result.AppResult
+import com.reading.alertpdf.feature.comment.domain.usecase.AddCommentUseCase
+import com.reading.alertpdf.feature.comment.domain.usecase.DeleteCommentUseCase
+import com.reading.alertpdf.feature.comment.domain.usecase.ObserveBookCommentsUseCase
+import com.reading.alertpdf.feature.comment.domain.usecase.UpdateCommentUseCase
+import com.reading.alertpdf.feature.comment.domain.usecase.UpdateVoiceCommentUseCase
 import com.reading.alertpdf.feature.highlight.domain.model.HighlightColor
 import com.reading.alertpdf.feature.highlight.domain.model.HighlightRect
 import com.reading.alertpdf.feature.highlight.domain.usecase.AddHighlightUseCase
@@ -51,7 +56,12 @@ internal class ReaderViewModel @Inject constructor(
     private val getHighlightReminder: GetHighlightReminderUseCase,
     private val markReminderDone: MarkReminderDoneUseCase,
     private val reminderNotifier: ReminderNotifier,
-    private val cancelReminder: CancelReminderUseCase
+    private val cancelReminder: CancelReminderUseCase,
+    private val observeBookComments: ObserveBookCommentsUseCase,
+    private val addComment: AddCommentUseCase,
+    private val updateComment: UpdateCommentUseCase,
+    private val updateVoiceComment: UpdateVoiceCommentUseCase,
+    private val deleteComment: DeleteCommentUseCase
 ) : ViewModel() {
 
     private val bookId: Long = savedStateHandle[EXTRA_BOOK_ID] ?: -1L
@@ -73,6 +83,7 @@ internal class ReaderViewModel @Inject constructor(
     init {
         load()
         observeBookHighlights()
+        observeComments()
         viewModelScope.launch {
             pageChanges.debounce(PAGE_SAVE_DELAY_MS.milliseconds).distinctUntilChanged().collect { save(it) }
         }
@@ -83,6 +94,14 @@ internal class ReaderViewModel @Inject constructor(
             is ReaderIntent.PageChanged -> {
                 _state.update { it.copy(currentPage = intent.page) }
                 pageChanges.tryEmit(intent.page)
+            }
+            ReaderIntent.ToggleViewMode -> _state.update {
+                val nextMode = if (it.viewMode == ReaderViewMode.VERTICAL) {
+                    ReaderViewMode.HORIZONTAL_PAGE
+                } else {
+                    ReaderViewMode.VERTICAL
+                }
+                it.copy(viewMode = nextMode)
             }
             ReaderIntent.ConfirmClicked -> confirm()
             ReaderIntent.Stopped -> save(_state.value.currentPage)
@@ -113,12 +132,145 @@ internal class ReaderViewModel @Inject constructor(
             ReaderIntent.HighlightDeleteConfirmed -> deleteSelected()
 
             ReaderIntent.HighlightAddReminderClicked -> _state.update { it.copy(isAddingReminder = true) }
-            ReaderIntent.ReminderSheetDismissed -> _state.update { it.copy(isAddingReminder = false) }
+            ReaderIntent.ReminderSheetDismissed -> closeHighlightMenu()
             is ReaderIntent.ReminderSaveClicked -> saveReminder(intent.triggerAtMillis)
 
             is ReaderIntent.OpenHighlight -> openHighlight(intent.highlightId)
             ReaderIntent.FocusHandled -> _state.update { it.copy(focusTarget = null) }
             ReaderIntent.ReminderDeleteClicked -> deleteReminder()
+
+            is ReaderIntent.CommentsClicked -> _state.update { state ->
+                if (intent.highlightId == null) {
+                    state.copy(
+                        isCommentsSheetVisible = true,
+                        isAddingComment = false,
+                        commentHighlightId = null,
+                        pendingCommentAnchor = null,
+                        selectedHighlightId = null
+                    )
+                } else {
+                    val highlightAnchor = state.highlights
+                        .firstOrNull { it.id == intent.highlightId }
+                        ?.rects
+                        ?.firstOrNull()
+                        ?.let { r ->
+                            CommentAnchor(page = r.page + 1, x = (r.left + r.right) / 2f, y = r.top)
+                        }
+                    state.copy(
+                        isCommentsSheetVisible = false,
+                        isAddingComment = true,
+                        commentHighlightId = intent.highlightId,
+                        pendingCommentAnchor = highlightAnchor,
+                        selectedHighlightId = null
+                    )
+                }
+            }
+            is ReaderIntent.CommentRequestedAt -> _state.update {
+                it.copy(
+                    isCommentsSheetVisible = false,
+                    isAddingComment = true,
+                    commentHighlightId = null,
+                    pendingCommentAnchor = CommentAnchor(
+                        page = intent.page + 1,
+                        x = intent.x,
+                        y = intent.y
+                    ),
+                    selectedHighlightId = null
+                )
+            }
+            ReaderIntent.CommentsDismissed -> _state.update {
+                it.copy(
+                    isCommentsSheetVisible = false,
+                    isAddingComment = false,
+                    commentHighlightId = null,
+                    pendingCommentAnchor = null
+                )
+            }
+            is ReaderIntent.AddTextComment -> addTextComment(intent.text)
+            is ReaderIntent.AddVoiceComment -> addVoiceComment(intent.filePath, intent.durationMs)
+            is ReaderIntent.UpdateComment -> updateBookComment(intent.commentId, intent.text)
+            is ReaderIntent.UpdateVoiceComment -> updateBookVoiceComment(
+                intent.commentId,
+                intent.filePath,
+                intent.durationMs
+            )
+            is ReaderIntent.DeleteComment -> deleteBookComment(intent.commentId)
+            is ReaderIntent.CommentTapped -> _state.update { it.copy(selectedCommentId = intent.commentId) }
+            ReaderIntent.CommentDialogDismissed -> _state.update { it.copy(selectedCommentId = null) }
+        }
+    }
+
+    private fun observeComments() {
+        viewModelScope.launch {
+            observeBookComments(bookId).collect { items ->
+                _state.update { it.copy(comments = items) }
+            }
+        }
+    }
+
+    private fun addTextComment(text: String) {
+        val currentState = _state.value
+        val anchor = currentState.pendingCommentAnchor
+        viewModelScope.launch {
+            addComment(
+                bookId = bookId,
+                page = anchor?.page ?: (currentState.currentPage + 1),
+                highlightId = currentState.commentHighlightId,
+                anchorX = anchor?.x,
+                anchorY = anchor?.y,
+                textNote = text
+            )
+            _state.update {
+                it.copy(
+                    isAddingComment = false,
+                    commentHighlightId = null,
+                    pendingCommentAnchor = null
+                )
+            }
+        }
+    }
+
+    private fun addVoiceComment(filePath: String, durationMs: Long) {
+        val currentState = _state.value
+        val anchor = currentState.pendingCommentAnchor
+        viewModelScope.launch {
+            addComment(
+                bookId = bookId,
+                page = anchor?.page ?: (currentState.currentPage + 1),
+                highlightId = currentState.commentHighlightId,
+                anchorX = anchor?.x,
+                anchorY = anchor?.y,
+                voiceFilePath = filePath,
+                voiceDurationMs = durationMs
+            )
+            _state.update {
+                it.copy(
+                    isAddingComment = false,
+                    commentHighlightId = null,
+                    pendingCommentAnchor = null
+                )
+            }
+        }
+    }
+
+    private fun updateBookComment(commentId: Long, text: String) {
+        viewModelScope.launch {
+            updateComment(commentId, text)
+        }
+    }
+
+    private fun updateBookVoiceComment(commentId: Long, filePath: String, durationMs: Long) {
+        viewModelScope.launch {
+            updateVoiceComment(commentId, filePath, durationMs)
+        }
+    }
+
+    private fun deleteBookComment(commentId: Long) {
+        viewModelScope.launch {
+            deleteComment(commentId)
+            _state.update {
+                if (it.selectedCommentId == commentId) it.copy(selectedCommentId = null) else it
+            }
         }
     }
 

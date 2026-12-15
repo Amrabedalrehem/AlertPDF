@@ -2,6 +2,8 @@
     <string name="app_name">AlertPDF</string>
     <string name="continue_reading">Continue reading</string>
     <string name="reading_progress">%1$d%% • %2$d pages left</string>
+    <string name="reading_pages_left">%1$d pages left</string>
+    <string name="reading_percentage">%1$d%%</string>
     <string name="tab_library">Library</string>
     <string name="tab_reminders">Reminders</string>
     <string name="tab_settings">Settings</string>
@@ -143,4 +145,27 @@
     <string name="details_see_all">See all</string>
     <string name="details_reminders_empty">No reminders for this book yet.</string>
     <string name="book_reminders_title">Book reminders</string>
+    <string name="reader_search">Search</string>
+    <string name="reader_share">Share book</string>
+    <string name="reader_share_error">Could not share this file.</string>
+    <string name="reader_comments">Comments</string>
+    <string name="reader_comments_title">Book comments (%1$d)</string>
+    <string name="reader_comments_empty">No comments yet. Add a text or voice note.</string>
+    <string name="reader_comment_hint">Write a note for page %1$d…</string>
+    <string name="reader_comment_send">Send</string>
+    <string name="reader_comment_record">Record voice</string>
+    <string name="reader_comment_stop_record">Stop &amp; save</string>
+    <string name="reader_comment_recording">Recording voice note…</string>
+    <string name="reader_comment_play">Play</string>
+    <string name="reader_comment_stop">Stop</string>
+    <string name="reader_comment_delete">Delete comment</string>
+    <string name="reader_comment_mic_denied">Microphone permission is needed to record voice notes.</string>
+    <string name="reader_comment_add_action">Add comment</string>
+    <string name="reader_comment_edit">Edit</string>
+    <string name="reader_comment_save">Save</string>
+    <string name="reader_comment_detail_title">Comment • Page %1$d</string>
+    <string name="reader_view_mode_toggle">Switch reading layout</string>
+    <string name="reader_view_mode_vertical">Vertical scroll</string>
+    <string name="reader_view_mode_horizontal">Page by page</string>
+    <string name="reader_comment_rerecord">Record new voice</string>
 </resources>

@@ -7,13 +7,16 @@ import android.app.AlarmManager
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.RectF
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
 import android.view.GestureDetector
 import android.view.MotionEvent
+import android.view.View
 import android.view.ViewGroup
+import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
@@ -25,6 +28,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.ComposeView
 import androidx.core.app.NotificationManagerCompat
+import androidx.core.content.FileProvider
 import androidx.core.net.toUri
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
@@ -33,14 +37,22 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
+import androidx.pdf.PdfDocument
 import com.reading.alertpdf.MainActivity
 import com.reading.alertpdf.R
 import com.reading.alertpdf.core.designsystem.theme.AlertPDFTheme
 import com.reading.alertpdf.feature.highlight.domain.model.AddHighlightError
 import com.reading.alertpdf.feature.highlight.presentation.components.HighlightColorDialog
 import com.reading.alertpdf.feature.highlight.presentation.composeColor
+import com.reading.alertpdf.feature.reader.presentation.audio.VoiceNoteHelper
+import com.reading.alertpdf.feature.reader.presentation.components.AddCommentSheet
+import com.reading.alertpdf.feature.reader.presentation.components.CommentBubbleOverlay
+import com.reading.alertpdf.feature.reader.presentation.components.CommentDetailDialog
+import com.reading.alertpdf.feature.reader.presentation.components.CommentsSheet
 import com.reading.alertpdf.feature.reader.presentation.components.DeleteHighlightDialog
 import com.reading.alertpdf.feature.reader.presentation.components.HighlightActionsDialog
+import com.reading.alertpdf.feature.reader.presentation.components.HorizontalPagePdfViewer
+import com.reading.alertpdf.feature.reader.presentation.components.ReaderBottomBar
 import com.reading.alertpdf.feature.reader.presentation.components.ReaderTopBar
 import com.reading.alertpdf.feature.reminders.presentation.components.AddReminderSheet
 import dagger.hilt.android.AndroidEntryPoint
@@ -58,11 +70,32 @@ class ReaderActivity : AppCompatActivity() {
     private var leftReaderTask = false
     private var taskDescriptionSet = false
     private var exactAlarmAllowed by mutableStateOf(true)
+    private var isRecordingVoice by mutableStateOf(false)
+    private var recordingCommentId by mutableStateOf<Long?>(null)
+    private var playingCommentId by mutableStateOf<Long?>(null)
+    private var visiblePageLocations by mutableStateOf<Map<Int, RectF>>(emptyMap())
+    private var currentZoomLevel by mutableStateOf(1f)
+    private var loadedPdfDocument by mutableStateOf<PdfDocument?>(null)
+    private var lastViewMode: ReaderViewMode? = null
+    private lateinit var pdfContainerView: FragmentContainerView
+    private lateinit var commentOverlayView: ComposeView
+    private lateinit var horizontalViewerView: ComposeView
+    private val voiceNoteHelper by lazy { VoiceNoteHelper(this) }
 
     private val notificationPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) { granted ->
         if (!granted) showNotificationsOffDialog()
+    }
+
+    private val audioPermissionLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        if (granted) {
+            beginVoiceRecording()
+        } else {
+            Toast.makeText(this, R.string.reader_comment_mic_denied, Toast.LENGTH_SHORT).show()
+        }
     }
 
     private fun updateTaskDescription(title: String) {
@@ -85,6 +118,7 @@ class ReaderActivity : AppCompatActivity() {
     private val tapDetector by lazy {
         GestureDetector(this, object : GestureDetector.SimpleOnGestureListener() {
             override fun onSingleTapConfirmed(e: MotionEvent): Boolean {
+                if (viewModel.state.value.viewMode != ReaderViewMode.VERTICAL) return false
                 val fragment = supportFragmentManager
                     .findFragmentById(R.id.reader_container) as? ReaderPdfFragment
 
@@ -122,13 +156,22 @@ class ReaderActivity : AppCompatActivity() {
                     state.book?.let { book ->
                         ReaderTopBar(
                             title = book.title,
-                            currentPage = state.currentPage + 1,
-                            pageCount = book.pageCount,
-                            confirmedPage = book.confirmedPage,
+                            viewMode = state.viewMode,
                             onBackClick = ::closeReader,
-                            onConfirmClick = {
-                                viewModel.onIntent(ReaderIntent.ConfirmClicked)
-                            }
+                            onSearchClick = ::toggleSearch,
+                            onToggleViewMode = {
+                                val nextLabel = if (state.viewMode == ReaderViewMode.VERTICAL) {
+                                    R.string.reader_view_mode_horizontal
+                                } else {
+                                    R.string.reader_view_mode_vertical
+                                }
+                                viewModel.onIntent(ReaderIntent.ToggleViewMode)
+                                Toast.makeText(this@ReaderActivity, nextLabel, Toast.LENGTH_SHORT).show()
+                            },
+                            onCommentsClick = {
+                                viewModel.onIntent(ReaderIntent.CommentsClicked())
+                            },
+                            onShareClick = { shareBook(book.filePath, book.title) }
                         )
                     }
 
@@ -211,6 +254,11 @@ class ReaderActivity : AppCompatActivity() {
                                         ReaderIntent.ReminderDeleteClicked
                                     )
                                 },
+                                onAddCommentClick = {
+                                    viewModel.onIntent(
+                                        ReaderIntent.CommentsClicked(selected.id)
+                                    )
+                                },
                                 onChangeColorClick = {
                                     viewModel.onIntent(
                                         ReaderIntent.HighlightChangeColorClicked
@@ -229,12 +277,207 @@ class ReaderActivity : AppCompatActivity() {
                             )
                         }
                     }
+
+                    if (state.isAddingComment) {
+                        AddCommentSheet(
+                            page = state.pendingCommentAnchor?.page ?: (state.currentPage + 1),
+                            isRecording = isRecordingVoice,
+                            onSendText = { text ->
+                                viewModel.onIntent(ReaderIntent.AddTextComment(text))
+                            },
+                            onToggleRecord = ::toggleVoiceRecording,
+                            onDismiss = {
+                                if (isRecordingVoice) {
+                                    voiceNoteHelper.stopRecording(discard = true)
+                                    isRecordingVoice = false
+                                }
+                                viewModel.onIntent(ReaderIntent.CommentsDismissed)
+                            }
+                        )
+                    }
+
+                    if (state.isCommentsSheetVisible) {
+                        CommentsSheet(
+                            comments = state.comments,
+                            currentPage = state.currentPage + 1,
+                            isRecording = isRecordingVoice && recordingCommentId == null,
+                            recordingCommentId = recordingCommentId,
+                            playingCommentId = playingCommentId,
+                            onSendText = { text ->
+                                viewModel.onIntent(ReaderIntent.AddTextComment(text))
+                            },
+                            onEditComment = { id, text ->
+                                viewModel.onIntent(ReaderIntent.UpdateComment(id, text))
+                            },
+                            onEditVoiceComment = { id ->
+                                toggleVoiceRecording(targetCommentId = id)
+                            },
+                            onToggleRecord = { toggleVoiceRecording(targetCommentId = null) },
+                            onTogglePlay = { comment ->
+                                val path = comment.voiceFilePath ?: return@CommentsSheet
+                                voiceNoteHelper.togglePlayback(comment.id, path) { activeId ->
+                                    playingCommentId = activeId
+                                }
+                            },
+                            onDeleteComment = { commentId ->
+                                if (playingCommentId == commentId) {
+                                    voiceNoteHelper.stopPlayback()
+                                    playingCommentId = null
+                                }
+                                viewModel.onIntent(ReaderIntent.DeleteComment(commentId))
+                            },
+                            onDismiss = {
+                                if (isRecordingVoice) {
+                                    voiceNoteHelper.stopRecording(discard = true)
+                                    isRecordingVoice = false
+                                }
+                                voiceNoteHelper.stopPlayback()
+                                playingCommentId = null
+                                viewModel.onIntent(ReaderIntent.CommentsDismissed)
+                            }
+                        )
+                    }
+
+                    val selectedComment = state.comments
+                        .firstOrNull { it.id == state.selectedCommentId }
+                    if (selectedComment != null) {
+                        CommentDetailDialog(
+                            comment = selectedComment,
+                            isPlaying = playingCommentId == selectedComment.id,
+                            isRecordingThisComment = isRecordingVoice && recordingCommentId == selectedComment.id,
+                            onTogglePlay = {
+                                val path = selectedComment.voiceFilePath ?: return@CommentDetailDialog
+                                voiceNoteHelper.togglePlayback(selectedComment.id, path) { activeId ->
+                                    playingCommentId = activeId
+                                }
+                            },
+                            onToggleRecordVoice = {
+                                toggleVoiceRecording(targetCommentId = selectedComment.id)
+                            },
+                            onSaveEdit = { newText ->
+                                viewModel.onIntent(
+                                    ReaderIntent.UpdateComment(selectedComment.id, newText)
+                                )
+                            },
+                            onDelete = {
+                                if (playingCommentId == selectedComment.id) {
+                                    voiceNoteHelper.stopPlayback()
+                                    playingCommentId = null
+                                }
+                                viewModel.onIntent(ReaderIntent.DeleteComment(selectedComment.id))
+                            },
+                            onDismiss = {
+                                if (isRecordingVoice) {
+                                    voiceNoteHelper.stopRecording(discard = true)
+                                    isRecordingVoice = false
+                                    recordingCommentId = null
+                                }
+                                voiceNoteHelper.stopPlayback()
+                                playingCommentId = null
+                                viewModel.onIntent(ReaderIntent.CommentDialogDismissed)
+                            }
+                        )
+                    }
                 }
             }
         }
 
         val container = FragmentContainerView(this).apply {
             id = R.id.reader_container
+        }.also { pdfContainerView = it }
+
+        val commentOverlay = ComposeView(this).apply {
+            setContent {
+                AlertPDFTheme {
+                    val state by viewModel.state.collectAsStateWithLifecycle()
+                    CommentBubbleOverlay(
+                        comments = state.comments,
+                        pageLocations = visiblePageLocations,
+                        zoomLevel = currentZoomLevel,
+                        onCommentClick = { commentId ->
+                            viewModel.onIntent(ReaderIntent.CommentTapped(commentId))
+                        }
+                    )
+                }
+            }
+        }.also { commentOverlayView = it }
+
+        val horizontalViewer = ComposeView(this).apply {
+            visibility = View.GONE
+            setContent {
+                AlertPDFTheme {
+                    val state by viewModel.state.collectAsStateWithLifecycle()
+                    val book = state.book
+                    if (book != null && state.viewMode == ReaderViewMode.HORIZONTAL_PAGE) {
+                        HorizontalPagePdfViewer(
+                            filePath = book.filePath,
+                            pageCount = book.pageCount,
+                            currentPage = state.currentPage,
+                            pdfDocument = loadedPdfDocument,
+                            highlights = state.highlights,
+                            comments = state.comments,
+                            onPageChanged = { page ->
+                                viewModel.onIntent(ReaderIntent.PageChanged(page))
+                            },
+                            onHighlightRequested = { text, rects ->
+                                viewModel.onIntent(ReaderIntent.HighlightRequested(text, rects))
+                            },
+                            onHighlightClick = { highlightId ->
+                                viewModel.onIntent(ReaderIntent.HighlightTapped(highlightId))
+                            },
+                            onCommentClick = { commentId ->
+                                viewModel.onIntent(ReaderIntent.CommentTapped(commentId))
+                            },
+                            onCommentRequested = { page, x, y ->
+                                viewModel.onIntent(ReaderIntent.CommentRequestedAt(page, x, y))
+                            }
+                        )
+                    }
+                }
+            }
+        }.also { horizontalViewerView = it }
+
+        val readerContent = FrameLayout(this).apply {
+            addView(
+                container,
+                FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.MATCH_PARENT
+                )
+            )
+            addView(
+                commentOverlay,
+                FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.MATCH_PARENT
+                )
+            )
+            addView(
+                horizontalViewer,
+                FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.MATCH_PARENT
+                )
+            )
+        }
+
+        val bottomBar = ComposeView(this).apply {
+            setContent {
+                AlertPDFTheme {
+                    val state by viewModel.state.collectAsStateWithLifecycle()
+
+                    state.book?.let { book ->
+                        ReaderBottomBar(
+                            currentPage = state.currentPage + 1,
+                            pageCount = book.pageCount,
+                            confirmedPage = book.confirmedPage,
+                            onConfirmClick = {
+                                viewModel.onIntent(ReaderIntent.ConfirmClicked)
+                            }
+                        )
+                    }
+                }
+            }
         }
 
         val root = LinearLayout(this).apply {
@@ -249,11 +492,19 @@ class ReaderActivity : AppCompatActivity() {
             )
 
             addView(
-                container,
+                readerContent,
                 LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT,
                     0,
                     1f
+                )
+            )
+
+            addView(
+                bottomBar,
+                LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT
                 )
             )
         }
@@ -329,6 +580,28 @@ class ReaderActivity : AppCompatActivity() {
             .format(Instant.ofEpochMilli(millis))
 
 
+
+    private fun toggleSearch() {
+        val fragment = supportFragmentManager
+            .findFragmentById(R.id.reader_container) as? ReaderPdfFragment
+        fragment?.toggleSearch()
+    }
+
+    private fun shareBook(filePath: String, title: String) {
+        val file = File(filePath)
+        if (!file.exists()) {
+            Toast.makeText(this, R.string.reader_share_error, Toast.LENGTH_SHORT).show()
+            return
+        }
+        val uri = FileProvider.getUriForFile(this, "$packageName.fileprovider", file)
+        val shareIntent = Intent(Intent.ACTION_SEND).apply {
+            type = "application/pdf"
+            putExtra(Intent.EXTRA_STREAM, uri)
+            putExtra(Intent.EXTRA_SUBJECT, title)
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+        startActivity(Intent.createChooser(shareIntent, getString(R.string.reader_share)))
+    }
 
     private fun closeReader() {
         val sourceTaskId = intent.getIntExtra(EXTRA_SOURCE_TASK_ID, INVALID_TASK_ID)
@@ -406,6 +679,19 @@ class ReaderActivity : AppCompatActivity() {
             viewModel.onIntent(ReaderIntent.PageChanged(it))
         }
 
+        fragment.onViewportChanged = { locations, zoom ->
+            visiblePageLocations = locations
+            currentZoomLevel = zoom
+        }
+
+        fragment.onDocumentLoaded = { doc ->
+            loadedPdfDocument = doc
+        }
+
+        fragment.onCommentRequested = { page, x, y ->
+            viewModel.onIntent(ReaderIntent.CommentRequestedAt(page, x, y))
+        }
+
         fragment.onLoadFailed = {
             fail(R.string.reader_error_load)
         }
@@ -418,18 +704,26 @@ class ReaderActivity : AppCompatActivity() {
 
         fragment.showHighlights(state.highlights)
 
+        val isVertical = state.viewMode == ReaderViewMode.VERTICAL
+        pdfContainerView.visibility = if (isVertical) View.VISIBLE else View.GONE
+        commentOverlayView.visibility = if (isVertical) View.VISIBLE else View.GONE
+        horizontalViewerView.visibility = if (isVertical) View.GONE else View.VISIBLE
+
+        if (lastViewMode == ReaderViewMode.HORIZONTAL_PAGE && isVertical) {
+            fragment.scrollToPage(state.currentPage)
+        }
+        lastViewMode = state.viewMode
+
         state.focusTarget?.let { target ->
             fragment.scrollToHighlight(target)
             viewModel.onIntent(ReaderIntent.FocusHandled)
         }
     }
 
-    /** لو الـ Intent جاي من إشعار تنبيه، بنروح للتظليل ونلغي الإشعار. */
-    private fun handleHighlightIntent(source: Intent) {
+     private fun handleHighlightIntent(source: Intent) {
         val highlightId = source.getLongExtra(EXTRA_HIGHLIGHT_ID, NO_HIGHLIGHT)
         if (highlightId == NO_HIGHLIGHT) return
-        // نمسحه عشان تدوير الشاشة أو إعادة إنشاء الـ Activity ميكرّرش الحركة
-        source.removeExtra(EXTRA_HIGHLIGHT_ID)
+         source.removeExtra(EXTRA_HIGHLIGHT_ID)
         viewModel.onIntent(ReaderIntent.OpenHighlight(highlightId))
     }
 
@@ -456,8 +750,7 @@ class ReaderActivity : AppCompatActivity() {
         }
     }
 
-    /** التنبيه بيتحفظ في كل الأحوال، لكن لو الإشعارات مقفولة المستخدم لازم يعرف. */
-    private fun ensureNotificationsAllowed() {
+     private fun ensureNotificationsAllowed() {
         if (NotificationManagerCompat.from(this).areNotificationsEnabled()) return
         val needsRuntimePermission = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
                 checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) !=
@@ -483,12 +776,58 @@ class ReaderActivity : AppCompatActivity() {
             .show()
     }
 
+    private fun toggleVoiceRecording(targetCommentId: Long? = null) {
+        if (isRecordingVoice) {
+            val recorded = voiceNoteHelper.stopRecording(discard = false)
+            val editingId = recordingCommentId
+            isRecordingVoice = false
+            recordingCommentId = null
+            if (recorded != null) {
+                if (editingId != null) {
+                    viewModel.onIntent(
+                        ReaderIntent.UpdateVoiceComment(editingId, recorded.filePath, recorded.durationMs)
+                    )
+                } else {
+                    viewModel.onIntent(
+                        ReaderIntent.AddVoiceComment(recorded.filePath, recorded.durationMs)
+                    )
+                }
+            }
+            return
+        }
+        recordingCommentId = targetCommentId
+        val hasPermission = checkSelfPermission(Manifest.permission.RECORD_AUDIO) ==
+                PackageManager.PERMISSION_GRANTED
+        if (hasPermission) {
+            beginVoiceRecording()
+        } else {
+            audioPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+        }
+    }
+
+    private fun beginVoiceRecording() {
+        voiceNoteHelper.stopPlayback()
+        playingCommentId = null
+        isRecordingVoice = voiceNoteHelper.startRecording()
+    }
+
     override fun onStop() {
+        if (isRecordingVoice) {
+            voiceNoteHelper.stopRecording(discard = true)
+            isRecordingVoice = false
+        }
+        voiceNoteHelper.stopPlayback()
+        playingCommentId = null
         viewModel.onIntent(ReaderIntent.Stopped)
         if (!isFinishing && !isChangingConfigurations) {
             leftReaderTask = true
         }
         super.onStop()
+    }
+
+    override fun onDestroy() {
+        voiceNoteHelper.release()
+        super.onDestroy()
     }
 
     override fun onNewIntent(intent: Intent) {

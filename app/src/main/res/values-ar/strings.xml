@@ -2,6 +2,8 @@
     <string name="app_name">AlertPDF</string>
     <string name="continue_reading">كمّل القراءة</string>
     <string name="reading_progress">%1$d%% • الباقي %2$d صفحة</string>
+    <string name="reading_pages_left">الباقي %1$d صفحة</string>
+    <string name="reading_percentage">%1$d%%</string>
     <string name="tab_library">مكتبتي</string>
     <string name="tab_reminders">التنبيهات</string>
     <string name="tab_settings">الإعدادات</string>
@@ -159,4 +161,27 @@
     <string name="details_see_all">عرض الكل</string>
     <string name="details_reminders_empty">لا توجد تنبيهات لهذا الكتاب بعد.</string>
     <string name="book_reminders_title">تنبيهات الكتاب</string>
+    <string name="reader_search">بحث</string>
+    <string name="reader_share">مشاركة الكتاب</string>
+    <string name="reader_share_error">تعذرت مشاركة هذا الملف.</string>
+    <string name="reader_comments">التعليقات</string>
+    <string name="reader_comments_title">تعليقات الكتاب (%1$d)</string>
+    <string name="reader_comments_empty">لا توجد تعليقات بعد. أضف ملاحظة نصية أو صوتية.</string>
+    <string name="reader_comment_hint">اكتب تعليقاً لصفحة %1$d…</string>
+    <string name="reader_comment_send">إرسال</string>
+    <string name="reader_comment_record">تسجيل صوت</string>
+    <string name="reader_comment_stop_record">إيقاف وحفظ</string>
+    <string name="reader_comment_recording">جاري تسجيل ملاحظة صوتية…</string>
+    <string name="reader_comment_play">تشغيل</string>
+    <string name="reader_comment_stop">إيقاف</string>
+    <string name="reader_comment_delete">حذف التعليق</string>
+    <string name="reader_comment_mic_denied">مطلوب إذن الميكروفون لتسجيل الملاحظات الصوتية.</string>
+    <string name="reader_comment_add_action">إضافة تعليق</string>
+    <string name="reader_comment_edit">تعديل</string>
+    <string name="reader_comment_save">حفظ</string>
+    <string name="reader_comment_detail_title">تعليق • صفحة %1$d</string>
+    <string name="reader_view_mode_toggle">تبديل طريقة العرض</string>
+    <string name="reader_view_mode_vertical">عرض بالطول</string>
+    <string name="reader_view_mode_horizontal">صفحة بصفحة بالعرض</string>
+    <string name="reader_comment_rerecord">تسجيل صوت جديد</string>
 </resources>

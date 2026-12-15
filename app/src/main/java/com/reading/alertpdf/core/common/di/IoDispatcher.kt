@@ -12,10 +12,18 @@ import kotlinx.coroutines.Dispatchers
 @Retention(AnnotationRetention.BINARY)
 internal annotation class IoDispatcher
 
+@Qualifier
+@Retention(AnnotationRetention.BINARY)
+internal annotation class MainDispatcher
+
 @Module
 @InstallIn(SingletonComponent::class)
 internal object DispatchersModule {
     @Provides
     @IoDispatcher
     fun provideIoDispatcher(): CoroutineDispatcher = Dispatchers.IO
+
+    @Provides
+    @MainDispatcher
+    fun provideMainDispatcher(): CoroutineDispatcher = Dispatchers.Main.immediate
 }

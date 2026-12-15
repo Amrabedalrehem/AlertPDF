@@ -168,6 +168,7 @@
     <string name="reader_view_mode_vertical">Vertical scroll</string>
     <string name="reader_view_mode_horizontal">Page by page</string>
     <string name="reader_comment_rerecord">Record new voice</string>
+    <string name="reader_comment_go_to_location">Go to comment</string>
     <string name="book_protect">Protect Book</string>
     <string name="book_remove_password">Remove Password</string>
     <string name="book_protected_badge">Protected</string>

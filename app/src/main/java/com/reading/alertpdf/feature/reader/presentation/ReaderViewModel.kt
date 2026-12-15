@@ -199,6 +199,7 @@ internal class ReaderViewModel @Inject constructor(
             )
             is ReaderIntent.DeleteComment -> deleteBookComment(intent.commentId)
             is ReaderIntent.CommentTapped -> _state.update { it.copy(selectedCommentId = intent.commentId) }
+            is ReaderIntent.CommentNavigateClicked -> navigateToComment(intent.commentId)
             ReaderIntent.CommentDialogDismissed -> _state.update { it.copy(selectedCommentId = null) }
             is ReaderIntent.UnlockWithPassword -> unlockWithPassword(intent.password)
             ReaderIntent.BiometricUnlockSucceeded -> _state.update {
@@ -392,7 +393,29 @@ internal class ReaderViewModel @Inject constructor(
         }
     }
 
-     private fun openHighlight(highlightId: Long) {
+    private fun navigateToComment(commentId: Long) {
+        val currentState = _state.value
+        val comment = currentState.comments.firstOrNull { it.id == commentId } ?: return
+        val maxPage = ((currentState.book?.pageCount ?: 1) - 1).coerceAtLeast(0)
+        val targetPage = (comment.page - 1).coerceIn(0, maxPage)
+        val fallbackRect = comment.highlightId?.let { highlightId ->
+            currentState.highlights.firstOrNull { it.id == highlightId }?.rects?.firstRect()
+        }
+        val targetX = comment.anchorX ?: fallbackRect?.left
+        val targetY = comment.anchorY ?: fallbackRect?.top
+
+        _state.update {
+            it.copy(
+                isCommentsSheetVisible = false,
+                currentPage = targetPage
+            )
+        }
+        viewModelScope.launch {
+            _effect.send(ReaderEffect.ScrollToComment(page = targetPage, x = targetX, y = targetY))
+        }
+    }
+
+    private fun openHighlight(highlightId: Long) {
         val loaded = _state.value.highlights.firstOrNull { it.id == highlightId }
         if (loaded != null) {
             _state.update { it.copy(focusTarget = loaded.rects.firstRect()) }

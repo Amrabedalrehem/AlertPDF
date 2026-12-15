@@ -319,38 +319,19 @@ class ReaderActivity : AppCompatActivity() {
                     if (state.isCommentsSheetVisible) {
                         CommentsSheet(
                             comments = state.comments,
-                            currentPage = state.currentPage + 1,
-                            isRecording = isRecordingVoice && recordingCommentId == null,
-                            recordingCommentId = recordingCommentId,
                             playingCommentId = playingCommentId,
-                            onSendText = { text ->
-                                viewModel.onIntent(ReaderIntent.AddTextComment(text))
+                            onCommentClick = { comment ->
+                                voiceNoteHelper.stopPlayback()
+                                playingCommentId = null
+                                viewModel.onIntent(ReaderIntent.CommentNavigateClicked(comment.id))
                             },
-                            onEditComment = { id, text ->
-                                viewModel.onIntent(ReaderIntent.UpdateComment(id, text))
-                            },
-                            onEditVoiceComment = { id ->
-                                toggleVoiceRecording(targetCommentId = id)
-                            },
-                            onToggleRecord = { toggleVoiceRecording(targetCommentId = null) },
                             onTogglePlay = { comment ->
                                 val path = comment.voiceFilePath ?: return@CommentsSheet
                                 voiceNoteHelper.togglePlayback(comment.id, path) { activeId ->
                                     playingCommentId = activeId
                                 }
                             },
-                            onDeleteComment = { commentId ->
-                                if (playingCommentId == commentId) {
-                                    voiceNoteHelper.stopPlayback()
-                                    playingCommentId = null
-                                }
-                                viewModel.onIntent(ReaderIntent.DeleteComment(commentId))
-                            },
                             onDismiss = {
-                                if (isRecordingVoice) {
-                                    voiceNoteHelper.stopRecording(discard = true)
-                                    isRecordingVoice = false
-                                }
                                 voiceNoteHelper.stopPlayback()
                                 playingCommentId = null
                                 viewModel.onIntent(ReaderIntent.CommentsDismissed)
@@ -638,6 +619,14 @@ class ReaderActivity : AppCompatActivity() {
                             ReaderEffect.ReminderTimeInPast -> showToastBanner(
                                 getString(R.string.reminder_time_in_past)
                             )
+
+                            is ReaderEffect.ScrollToComment -> {
+                                if (viewModel.state.value.viewMode == ReaderViewMode.VERTICAL) {
+                                    val fragment = supportFragmentManager
+                                        .findFragmentById(R.id.reader_container) as? ReaderPdfFragment
+                                    fragment?.scrollToComment(effect.page, effect.x, effect.y)
+                                }
+                            }
                         }
                     }
                 }

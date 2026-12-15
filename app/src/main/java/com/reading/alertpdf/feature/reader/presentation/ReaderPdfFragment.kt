@@ -53,6 +53,22 @@ class ReaderPdfFragment : PdfViewerFragment() {
         view.scrollToPage(page)
     }
 
+    internal fun scrollToComment(page: Int, x: Float?, y: Float?) {
+        val view = readerPdfView ?: return
+        if (!contentLoaded) return
+        if (x != null && y != null) {
+            view.scrollToPosition(
+                PdfPoint(
+                    page,
+                    maxOf(0f, x),
+                    maxOf(0f, y - TARGET_TOP_MARGIN)
+                )
+            )
+        } else {
+            view.scrollToPage(page)
+        }
+    }
+
      internal fun scrollToHighlight(target: HighlightRect) {
         pendingTarget = target
         applyPendingTarget()

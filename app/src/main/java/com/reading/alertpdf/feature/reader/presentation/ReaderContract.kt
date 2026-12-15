@@ -85,6 +85,7 @@ internal sealed interface ReaderIntent {
     ) : ReaderIntent
     data class DeleteComment(val commentId: Long) : ReaderIntent
     data class CommentTapped(val commentId: Long) : ReaderIntent
+    data class CommentNavigateClicked(val commentId: Long) : ReaderIntent
     data object CommentDialogDismissed : ReaderIntent
 
     data class UnlockWithPassword(val password: String) : ReaderIntent
@@ -97,4 +98,5 @@ internal sealed interface ReaderEffect {
     data class ReminderSaved(val triggerAtMillis: Long) : ReaderEffect
     data object ReminderTimeInPast : ReaderEffect
     data object ReminderDeleted : ReaderEffect
+    data class ScrollToComment(val page: Int, val x: Float?, val y: Float?) : ReaderEffect
 }

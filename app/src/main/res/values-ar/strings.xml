@@ -184,6 +184,7 @@
     <string name="reader_view_mode_vertical">عرض بالطول</string>
     <string name="reader_view_mode_horizontal">صفحة بصفحة بالعرض</string>
     <string name="reader_comment_rerecord">تسجيل صوت جديد</string>
+    <string name="reader_comment_go_to_location">الانتقال لموقع التعليق</string>
     <string name="book_protect">حماية الكتاب</string>
     <string name="book_remove_password">إزالة كلمة المرور</string>
     <string name="book_protected_badge">محمي</string>

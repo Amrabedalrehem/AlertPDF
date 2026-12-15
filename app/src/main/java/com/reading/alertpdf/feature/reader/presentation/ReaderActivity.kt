@@ -535,7 +535,7 @@ class ReaderActivity : AppCompatActivity() {
             }
         }
 
-        val container = FrameLayout(this).apply {
+        val rootWithOverlay = FrameLayout(this).apply {
             addView(
                 root,
                 FrameLayout.LayoutParams(
@@ -553,13 +553,13 @@ class ReaderActivity : AppCompatActivity() {
             )
         }
 
-        ViewCompat.setOnApplyWindowInsetsListener(container) { view, insets ->
+        ViewCompat.setOnApplyWindowInsetsListener(rootWithOverlay) { view, insets ->
             val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
             view.setPadding(bars.left, bars.top, bars.right, bars.bottom)
             insets
         }
 
-        setContentView(container)
+        setContentView(rootWithOverlay)
 
         if (savedInstanceState == null) handleHighlightIntent(intent)
 

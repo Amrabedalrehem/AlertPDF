@@ -37,6 +37,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
+import androidx.pdf.PdfDocument
 import com.reading.alertpdf.MainActivity
 import com.reading.alertpdf.R
 import com.reading.alertpdf.core.designsystem.theme.AlertPDFTheme
@@ -73,6 +74,7 @@ class ReaderActivity : AppCompatActivity() {
     private var playingCommentId by mutableStateOf<Long?>(null)
     private var visiblePageLocations by mutableStateOf<Map<Int, RectF>>(emptyMap())
     private var currentZoomLevel by mutableStateOf(1f)
+    private var loadedPdfDocument by mutableStateOf<PdfDocument?>(null)
     private var lastViewMode: ReaderViewMode? = null
     private lateinit var pdfContainerView: FragmentContainerView
     private lateinit var commentOverlayView: ComposeView
@@ -115,6 +117,7 @@ class ReaderActivity : AppCompatActivity() {
     private val tapDetector by lazy {
         GestureDetector(this, object : GestureDetector.SimpleOnGestureListener() {
             override fun onSingleTapConfirmed(e: MotionEvent): Boolean {
+                if (viewModel.state.value.viewMode != ReaderViewMode.VERTICAL) return false
                 val fragment = supportFragmentManager
                     .findFragmentById(R.id.reader_container) as? ReaderPdfFragment
 
@@ -415,8 +418,23 @@ class ReaderActivity : AppCompatActivity() {
                             filePath = book.filePath,
                             pageCount = book.pageCount,
                             currentPage = state.currentPage,
+                            pdfDocument = loadedPdfDocument,
+                            highlights = state.highlights,
+                            comments = state.comments,
                             onPageChanged = { page ->
                                 viewModel.onIntent(ReaderIntent.PageChanged(page))
+                            },
+                            onHighlightRequested = { text, rects ->
+                                viewModel.onIntent(ReaderIntent.HighlightRequested(text, rects))
+                            },
+                            onHighlightClick = { highlightId ->
+                                viewModel.onIntent(ReaderIntent.HighlightTapped(highlightId))
+                            },
+                            onCommentClick = { commentId ->
+                                viewModel.onIntent(ReaderIntent.CommentTapped(commentId))
+                            },
+                            onCommentRequested = { page, x, y ->
+                                viewModel.onIntent(ReaderIntent.CommentRequestedAt(page, x, y))
                             }
                         )
                     }
@@ -642,6 +660,10 @@ class ReaderActivity : AppCompatActivity() {
         fragment.onViewportChanged = { locations, zoom ->
             visiblePageLocations = locations
             currentZoomLevel = zoom
+        }
+
+        fragment.onDocumentLoaded = { doc ->
+            loadedPdfDocument = doc
         }
 
         fragment.onCommentRequested = { page, x, y ->

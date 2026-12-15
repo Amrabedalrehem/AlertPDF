@@ -25,7 +25,7 @@ internal fun BookCard(
 ) {
     var menuExpanded by remember { mutableStateOf(false) }
 
-    Card(onClick = onClick, modifier = modifier.fillMaxWidth()) {
+    Card( modifier = modifier.fillMaxWidth()) {
         Column(
             Modifier.padding(Dimens.SpaceMd),
             verticalArrangement = Arrangement.spacedBy(Dimens.SpaceSm)

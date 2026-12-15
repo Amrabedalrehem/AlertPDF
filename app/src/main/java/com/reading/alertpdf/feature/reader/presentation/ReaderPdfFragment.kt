@@ -24,6 +24,7 @@ class ReaderPdfFragment : PdfViewerFragment() {
 
     var onPageChanged: ((Int) -> Unit)? = null
     var onViewportChanged: ((Map<Int, RectF>, Float) -> Unit)? = null
+    var onDocumentLoaded: ((PdfDocument) -> Unit)? = null
     var onLoadFailed: (() -> Unit)? = null
     internal var onHighlightRequested: ((String, List<HighlightRect>) -> Unit)? = null
     internal var onCommentRequested: ((Int, Float, Float) -> Unit)? = null
@@ -210,6 +211,7 @@ class ReaderPdfFragment : PdfViewerFragment() {
 
     override fun onLoadDocumentSuccess(document: PdfDocument) {
         Log.d(TAG, "loaded pages=${document.pageCount}")
+        onDocumentLoaded?.invoke(document)
     }
 
     override fun onLoadDocumentError(error: Throwable) {

@@ -6,6 +6,7 @@ import android.content.Context
 import android.content.Intent
 import android.os.Build
 import androidx.core.net.toUri
+import com.reading.alertpdf.MainActivity
 import com.reading.alertpdf.feature.reminders.data.receiver.ReminderAlarmReceiver
 import com.reading.alertpdf.feature.reminders.domain.scheduler.ReminderScheduler
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -32,7 +33,11 @@ internal class AlarmReminderScheduler @Inject constructor(
 
         try {
             if (canScheduleExact) {
-                alarmManager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAt, pendingIntent)
+                 val showIntent = createShowPendingIntent(reminderId)
+                alarmManager.setAlarmClock(
+                    AlarmManager.AlarmClockInfo(triggerAt, showIntent),
+                    pendingIntent
+                )
             } else {
                 alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAt, pendingIntent)
             }
@@ -48,6 +53,18 @@ internal class AlarmReminderScheduler @Inject constructor(
         ) ?: return
         alarmManager.cancel(existing)
         existing.cancel()
+    }
+
+    private fun createShowPendingIntent(reminderId: Long): PendingIntent {
+        val intent = Intent(context, MainActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+        }
+        return PendingIntent.getActivity(
+            context,
+            toRequestCode(reminderId),
+            intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
     }
 
     private fun createAlarmPendingIntent(reminderId: Long, flags: Int): PendingIntent? {

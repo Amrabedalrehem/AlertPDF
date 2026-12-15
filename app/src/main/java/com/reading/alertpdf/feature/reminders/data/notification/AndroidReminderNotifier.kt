@@ -1,6 +1,7 @@
 package com.reading.alertpdf.feature.reminders.data.notification
 
 import android.annotation.SuppressLint
+import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
@@ -73,6 +74,8 @@ internal class AndroidReminderNotifier @Inject constructor(
             .setStyle(NotificationCompat.BigTextStyle().bigText(quote).setSummaryText(subtitle))
             .setCategory(NotificationCompat.CATEGORY_REMINDER)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+            .setDefaults(NotificationCompat.DEFAULT_ALL)
             .setAutoCancel(true)
             .setContentIntent(openPending)
             .addAction(0, context.getString(R.string.reminder_action_open), openPending)
@@ -100,6 +103,9 @@ internal class AndroidReminderNotifier @Inject constructor(
             NotificationManager.IMPORTANCE_HIGH
         ).apply {
             description = context.getString(R.string.reminder_channel_description)
+            lockscreenVisibility = Notification.VISIBILITY_PUBLIC
+            enableVibration(true)
+            enableLights(true)
         }
         manager.createNotificationChannel(channel)
     }

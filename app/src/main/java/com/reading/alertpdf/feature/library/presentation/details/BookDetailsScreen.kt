@@ -1,23 +1,34 @@
 package com.reading.alertpdf.feature.library.presentation.details
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material3.Button
 import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -25,6 +36,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SelectableDates
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDatePickerState
@@ -49,7 +61,6 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import com.reading.alertpdf.R
-import com.reading.alertpdf.core.designsystem.component.AppButton
 import com.reading.alertpdf.core.designsystem.component.ReadingProgress
 import com.reading.alertpdf.core.designsystem.theme.AlertPDFTheme
 import com.reading.alertpdf.feature.highlight.domain.model.HighlightColor
@@ -61,6 +72,7 @@ import com.reading.alertpdf.feature.reminders.domain.model.ReminderListItem
 import com.reading.alertpdf.feature.reminders.domain.model.ReminderStatus
 import com.reading.alertpdf.feature.reminders.presentation.components.ReminderCard
 import com.reading.alertpdf.ui.theme.Dimens
+import com.reading.alertpdf.ui.theme.OutlineSubtle
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
@@ -116,18 +128,28 @@ internal fun BookDetailsScreen(
         snackbarHost = { SnackbarHost(snackbarHostState) }
     ) { padding ->
         Column(Modifier.padding(padding).fillMaxSize()) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = { onIntent(BookDetailsIntent.BackClicked) }) {
-                    Icon(
-                        Icons.AutoMirrored.Filled.ArrowBack,
-                        contentDescription = stringResource(R.string.details_back)
+            Surface(
+                color = MaterialTheme.colorScheme.surface,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Row(
+                    modifier = Modifier.padding(vertical = Dimens.SpaceXs, horizontal = Dimens.SpaceXs),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    IconButton(onClick = { onIntent(BookDetailsIntent.BackClicked) }) {
+                        Icon(
+                            Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = stringResource(R.string.details_back)
+                        )
+                    }
+                    Text(
+                        text = stringResource(R.string.library_book_details),
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Bold
                     )
                 }
-                Text(
-                    stringResource(R.string.library_book_details),
-                    style = MaterialTheme.typography.titleLarge
-                )
             }
+            HorizontalDivider(color = OutlineSubtle, thickness = 1.dp)
 
             val book = state.book
             val plan = state.plan
@@ -170,15 +192,26 @@ private fun BookDetailsContent(
             .padding(Dimens.SpaceMd),
         verticalArrangement = Arrangement.spacedBy(Dimens.SpaceMd)
     ) {
-        Card(Modifier.fillMaxWidth()) {
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(20.dp),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+            border = BorderStroke(1.dp, OutlineSubtle),
+            elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+        ) {
             Column(
                 Modifier.padding(Dimens.SpaceMd),
                 verticalArrangement = Arrangement.spacedBy(Dimens.SpaceSm)
             ) {
-                Text(book.title, style = MaterialTheme.typography.titleLarge)
                 Text(
-                    pluralStringResource(R.plurals.details_page_count, book.pageCount, book.pageCount),
-                    style = MaterialTheme.typography.bodyMedium
+                    text = book.title,
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold
+                )
+                Text(
+                    text = pluralStringResource(R.plurals.details_page_count, book.pageCount, book.pageCount),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.outline
                 )
                 ReadingProgress(book.progress, book.remainingPages)
             }
@@ -191,11 +224,23 @@ private fun BookDetailsContent(
             onClearClick = { onIntent(BookDetailsIntent.ClearTargetClicked) }
         )
 
-        AppButton(
-            text = stringResource(R.string.continue_reading),
+        Button(
             onClick = { onIntent(BookDetailsIntent.ContinueClicked) },
-            modifier = Modifier.fillMaxWidth()
-        )
+            modifier = Modifier.fillMaxWidth(),
+            shape = CircleShape,
+            contentPadding = PaddingValues(horizontal = Dimens.SpaceLg, vertical = 14.dp)
+        ) {
+            Icon(
+                imageVector = Icons.AutoMirrored.Filled.MenuBook,
+                contentDescription = null,
+                modifier = Modifier.size(18.dp)
+            )
+            Spacer(Modifier.width(Dimens.SpaceSm))
+            Text(
+                text = stringResource(R.string.continue_reading),
+                fontWeight = FontWeight.SemiBold
+            )
+        }
 
         BookRemindersSection(
             reminders = reminders,

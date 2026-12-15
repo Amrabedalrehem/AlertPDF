@@ -6,10 +6,13 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -38,9 +41,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import com.reading.alertpdf.R
 import com.reading.alertpdf.core.designsystem.theme.AlertPDFTheme
 import com.reading.alertpdf.feature.comment.domain.model.BookComment
@@ -66,9 +71,15 @@ internal fun CommentDetailDialog(
         mutableStateOf(comment.textNote.orEmpty())
     }
 
-    Dialog(onDismissRequest = onDismiss) {
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false)
+    ) {
         Surface(
-            modifier = modifier.fillMaxWidth(),
+            modifier = modifier
+                .fillMaxWidth()
+                .padding(horizontal = Dimens.SpaceMd)
+                .widthIn(max = 420.dp),
             shape = RoundedCornerShape(24.dp),
             color = MaterialTheme.colorScheme.surface,
             shadowElevation = 8.dp
@@ -76,7 +87,7 @@ internal fun CommentDetailDialog(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(Dimens.SpaceLg),
+                    .padding(horizontal = 20.dp, vertical = 20.dp),
                 verticalArrangement = Arrangement.spacedBy(Dimens.SpaceMd)
             ) {
                 CommentHeader(
@@ -180,7 +191,10 @@ internal fun CommentDetailDialog(
                 ) {
                     TextButton(
                         onClick = onDelete,
-                        contentPadding = PaddingValues(horizontal = Dimens.SpaceXs, vertical = Dimens.SpaceSm)
+                        modifier = Modifier
+                            .weight(1f, fill = false)
+                            .defaultMinSize(minWidth = 1.dp, minHeight = 36.dp),
+                        contentPadding = PaddingValues(horizontal = Dimens.SpaceXs, vertical = Dimens.SpaceXs)
                     ) {
                         Icon(
                             imageVector = Icons.Outlined.DeleteOutline,
@@ -192,7 +206,10 @@ internal fun CommentDetailDialog(
                         Text(
                             text = stringResource(R.string.reader_comment_delete),
                             color = MaterialTheme.colorScheme.error,
-                            maxLines = 1
+                            style = MaterialTheme.typography.labelLarge,
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
 
@@ -202,11 +219,15 @@ internal fun CommentDetailDialog(
                     ) {
                         TextButton(
                             onClick = { if (isEditing) isEditing = false else onDismiss() },
-                            contentPadding = PaddingValues(horizontal = Dimens.SpaceSm, vertical = Dimens.SpaceSm)
+                            modifier = Modifier.defaultMinSize(minWidth = 1.dp, minHeight = 36.dp),
+                            contentPadding = PaddingValues(horizontal = Dimens.SpaceSm, vertical = Dimens.SpaceXs)
                         ) {
                             Text(
                                 text = stringResource(R.string.reader_close),
-                                color = MaterialTheme.colorScheme.primary
+                                color = MaterialTheme.colorScheme.primary,
+                                style = MaterialTheme.typography.labelLarge,
+                                maxLines = 1,
+                                softWrap = false
                             )
                         }
 
@@ -217,24 +238,40 @@ internal fun CommentDetailDialog(
                                     onSaveEdit(editedText)
                                     isEditing = false
                                 },
+                                modifier = Modifier
+                                    .defaultMinSize(minWidth = 1.dp, minHeight = 36.dp)
+                                    .height(36.dp),
                                 shape = CircleShape,
-                                contentPadding = PaddingValues(horizontal = 20.dp, vertical = 10.dp)
+                                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 0.dp)
                             ) {
-                                Text(stringResource(R.string.reader_comment_save))
+                                Text(
+                                    text = stringResource(R.string.reader_comment_save),
+                                    style = MaterialTheme.typography.labelLarge,
+                                    maxLines = 1,
+                                    softWrap = false
+                                )
                             }
                         } else {
                             Button(
                                 onClick = { isEditing = true },
+                                modifier = Modifier
+                                    .defaultMinSize(minWidth = 1.dp, minHeight = 36.dp)
+                                    .height(36.dp),
                                 shape = CircleShape,
-                                contentPadding = PaddingValues(horizontal = 18.dp, vertical = 10.dp)
+                                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 0.dp)
                             ) {
                                 Icon(
                                     imageVector = Icons.Default.Edit,
                                     contentDescription = null,
-                                    modifier = Modifier.size(16.dp)
+                                    modifier = Modifier.size(15.dp)
                                 )
-                                Spacer(Modifier.width(6.dp))
-                                Text(stringResource(R.string.reader_comment_edit))
+                                Spacer(Modifier.width(5.dp))
+                                Text(
+                                    text = stringResource(R.string.reader_comment_edit),
+                                    style = MaterialTheme.typography.labelLarge,
+                                    maxLines = 1,
+                                    softWrap = false
+                                )
                             }
                         }
                     }

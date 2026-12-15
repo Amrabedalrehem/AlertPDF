@@ -12,6 +12,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -25,6 +26,7 @@ import com.reading.alertpdf.feature.library.domain.model.Book
 import com.reading.alertpdf.feature.library.presentation.library.components.BookCard
 import com.reading.alertpdf.feature.library.presentation.library.components.LibraryStateMessage
 import com.reading.alertpdf.ui.theme.Dimens
+import com.reading.alertpdf.ui.theme.OutlineSubtle
 import java.time.Instant
 
 @Composable
@@ -78,9 +80,15 @@ internal fun LibraryScreen(
             if (!state.isLoading && !state.loadFailed && state.books.isNotEmpty()) {
                 ExtendedFloatingActionButton(
                     onClick = { onIntent(LibraryIntent.AddPdfClicked) },
+                    containerColor = MaterialTheme.colorScheme.primary,
+                    contentColor = MaterialTheme.colorScheme.onPrimary,
                     icon = {
                         if (state.isAdding) {
-                            CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 2.dp)
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(24.dp),
+                                strokeWidth = 2.dp,
+                                color = MaterialTheme.colorScheme.onPrimary
+                            )
                         } else {
                             Icon(painterResource(R.drawable.ic_add), contentDescription = null)
                         }
@@ -93,11 +101,18 @@ internal fun LibraryScreen(
         Column(Modifier
             .padding(padding)
             .fillMaxSize()) {
-            Text(
-                stringResource(R.string.tab_library),
-                style = MaterialTheme.typography.headlineSmall,
-                modifier = Modifier.padding(horizontal = Dimens.SpaceMd, vertical = Dimens.SpaceSm)
-            )
+            Surface(
+                color = MaterialTheme.colorScheme.surface,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text(
+                    stringResource(R.string.tab_library),
+                    style = MaterialTheme.typography.headlineSmall,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.padding(horizontal = Dimens.SpaceMd, vertical = Dimens.SpaceMd)
+                )
+            }
+            HorizontalDivider(color = OutlineSubtle, thickness = 1.dp)
             Box(Modifier
                 .weight(1f)
                 .fillMaxWidth()) {

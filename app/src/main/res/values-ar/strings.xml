@@ -2,6 +2,8 @@
     <string name="app_name">AlertPDF</string>
     <string name="continue_reading">كمّل القراءة</string>
     <string name="reading_progress">%1$d%% • الباقي %2$d صفحة</string>
+    <string name="reading_pages_left">الباقي %1$d صفحة</string>
+    <string name="reading_percentage">%1$d%%</string>
     <string name="tab_library">مكتبتي</string>
     <string name="tab_reminders">التنبيهات</string>
     <string name="tab_settings">الإعدادات</string>

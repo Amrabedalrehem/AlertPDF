@@ -21,7 +21,7 @@ import com.reading.alertpdf.feature.reminders.data.local.ReminderEntity
         ReminderEntity::class,
         CommentEntity::class
     ],
-    version = 5,
+    version = 6,
     exportSchema = true,
     autoMigrations = [
         AutoMigration(from = 1, to = 2),
@@ -49,6 +49,23 @@ internal val MIGRATION_4_5 = object : Migration(4, 5) {
         }
         if ("anchorY" !in existingColumns) {
             connection.execSQL("ALTER TABLE `book_comments` ADD COLUMN `anchorY` REAL")
+        }
+    }
+}
+
+internal val MIGRATION_5_6 = object : Migration(5, 6) {
+    override suspend fun migrate(connection: SQLiteConnection) {
+        val existingColumns = mutableSetOf<String>()
+        connection.prepare("PRAGMA table_info(`books`)").use { stmt ->
+            while (stmt.step()) {
+                existingColumns += stmt.getText(1)
+            }
+        }
+        if ("passwordHash" !in existingColumns) {
+            connection.execSQL("ALTER TABLE `books` ADD COLUMN `passwordHash` TEXT")
+        }
+        if ("passwordSalt" !in existingColumns) {
+            connection.execSQL("ALTER TABLE `books` ADD COLUMN `passwordSalt` TEXT")
         }
     }
 }

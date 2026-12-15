@@ -24,6 +24,8 @@ internal data class ReaderState(
     val isLoading: Boolean = true,
     val book: Book? = null,
     val notFound: Boolean = false,
+    val isLocked: Boolean = false,
+    val unlockErrorRes: Int? = null,
     val currentPage: Int = 0,
     val viewMode: ReaderViewMode = ReaderViewMode.VERTICAL,
     val highlights: List<BookHighlight> = emptyList(),
@@ -84,6 +86,9 @@ internal sealed interface ReaderIntent {
     data class DeleteComment(val commentId: Long) : ReaderIntent
     data class CommentTapped(val commentId: Long) : ReaderIntent
     data object CommentDialogDismissed : ReaderIntent
+
+    data class UnlockWithPassword(val password: String) : ReaderIntent
+    data object BiometricUnlockSucceeded : ReaderIntent
 }
 
 internal sealed interface ReaderEffect {

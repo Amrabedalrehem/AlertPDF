@@ -39,6 +39,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.reading.alertpdf.R
+import com.reading.alertpdf.core.designsystem.component.DeleteConfirmationDialog
 import com.reading.alertpdf.core.designsystem.theme.AlertPDFTheme
 import com.reading.alertpdf.ui.theme.Brown
 import com.reading.alertpdf.ui.theme.Dimens
@@ -203,16 +204,11 @@ internal fun DeleteHighlightDialog(
     onConfirm: () -> Unit,
     onDismiss: () -> Unit
 ) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.reader_highlight_delete_title)) },
-        text = { Text(stringResource(R.string.reader_highlight_delete_message)) },
-        confirmButton = {
-            TextButton(onClick = onConfirm) { Text(stringResource(R.string.library_delete)) }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(R.string.library_cancel)) }
-        }
+    DeleteConfirmationDialog(
+        title = stringResource(R.string.reader_highlight_delete_title),
+        message = stringResource(R.string.reader_highlight_delete_message),
+        onConfirm = onConfirm,
+        onDismiss = onDismiss
     )
 }
 

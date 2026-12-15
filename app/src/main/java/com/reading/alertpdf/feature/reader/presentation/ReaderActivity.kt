@@ -13,6 +13,7 @@ import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
 import android.view.GestureDetector
+import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
@@ -23,11 +24,25 @@ import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
+import androidx.biometric.BiometricManager
+import androidx.biometric.BiometricPrompt
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import androidx.core.app.NotificationManagerCompat
+import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import androidx.core.net.toUri
 import androidx.core.view.ViewCompat
@@ -40,12 +55,14 @@ import androidx.lifecycle.repeatOnLifecycle
 import androidx.pdf.PdfDocument
 import com.reading.alertpdf.MainActivity
 import com.reading.alertpdf.R
+import com.reading.alertpdf.core.designsystem.component.AppSnackbarHost
 import com.reading.alertpdf.core.designsystem.theme.AlertPDFTheme
 import com.reading.alertpdf.feature.highlight.domain.model.AddHighlightError
 import com.reading.alertpdf.feature.highlight.presentation.components.HighlightColorDialog
 import com.reading.alertpdf.feature.highlight.presentation.composeColor
 import com.reading.alertpdf.feature.reader.presentation.audio.VoiceNoteHelper
 import com.reading.alertpdf.feature.reader.presentation.components.AddCommentSheet
+import com.reading.alertpdf.feature.reader.presentation.components.BookLockScreen
 import com.reading.alertpdf.feature.reader.presentation.components.CommentBubbleOverlay
 import com.reading.alertpdf.feature.reader.presentation.components.CommentDetailDialog
 import com.reading.alertpdf.feature.reader.presentation.components.CommentsSheet
@@ -88,13 +105,14 @@ class ReaderActivity : AppCompatActivity() {
         if (!granted) showNotificationsOffDialog()
     }
 
+    private val snackbarHostState = SnackbarHostState()
     private val audioPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) { granted ->
         if (granted) {
             beginVoiceRecording()
         } else {
-            Toast.makeText(this, R.string.reader_comment_mic_denied, Toast.LENGTH_SHORT).show()
+            showToastBanner(getString(R.string.reader_comment_mic_denied))
         }
     }
 
@@ -132,7 +150,9 @@ class ReaderActivity : AppCompatActivity() {
     }
 
     override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
-        tapDetector.onTouchEvent(ev)
+        if (!viewModel.state.value.isLocked) {
+            tapDetector.onTouchEvent(ev)
+        }
         return super.dispatchTouchEvent(ev)
     }
 
@@ -166,7 +186,7 @@ class ReaderActivity : AppCompatActivity() {
                                     R.string.reader_view_mode_vertical
                                 }
                                 viewModel.onIntent(ReaderIntent.ToggleViewMode)
-                                Toast.makeText(this@ReaderActivity, nextLabel, Toast.LENGTH_SHORT).show()
+                                showToastBanner(getString(nextLabel))
                             },
                             onCommentsClick = {
                                 viewModel.onIntent(ReaderIntent.CommentsClicked())
@@ -509,13 +529,70 @@ class ReaderActivity : AppCompatActivity() {
             )
         }
 
-        ViewCompat.setOnApplyWindowInsetsListener(root) { view, insets ->
+        val snackbarOverlay = ComposeView(this).apply {
+            setContent {
+                AlertPDFTheme {
+                    val state by viewModel.state.collectAsStateWithLifecycle()
+                    val lockedBook = state.book
+                    var promptedBiometrics by rememberSaveable { mutableStateOf(false) }
+                    val biometricsAvailable = canUseBiometrics()
+
+                    LaunchedEffect(state.isLocked, lockedBook?.id) {
+                        if (state.isLocked && lockedBook != null && biometricsAvailable && !promptedBiometrics) {
+                            promptedBiometrics = true
+                            launchBiometricPrompt()
+                        }
+                    }
+
+                    Box(modifier = Modifier.fillMaxSize()) {
+                        if (state.isLocked && lockedBook != null) {
+                            BookLockScreen(
+                                bookTitle = lockedBook.title,
+                                errorMessage = state.unlockErrorRes?.let { stringResource(it) },
+                                biometricAvailable = biometricsAvailable,
+                                onUnlockWithPassword = { password ->
+                                    viewModel.onIntent(ReaderIntent.UnlockWithPassword(password))
+                                },
+                                onBiometricClick = ::launchBiometricPrompt,
+                                onBackClick = ::closeReader
+                            )
+                        }
+                        AppSnackbarHost(
+                            hostState = snackbarHostState,
+                            modifier = Modifier
+                                .align(Alignment.BottomCenter)
+                                .padding(bottom = 76.dp)
+                        )
+                    }
+                }
+            }
+        }
+
+        val rootWithOverlay = FrameLayout(this).apply {
+            addView(
+                root,
+                FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.MATCH_PARENT
+                )
+            )
+            addView(
+                snackbarOverlay,
+                FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    Gravity.BOTTOM
+                )
+            )
+        }
+
+        ViewCompat.setOnApplyWindowInsetsListener(rootWithOverlay) { view, insets ->
             val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
             view.setPadding(bars.left, bars.top, bars.right, bars.bottom)
             insets
         }
 
-        setContentView(root)
+        setContentView(rootWithOverlay)
 
         if (savedInstanceState == null) handleHighlightIntent(intent)
 
@@ -528,44 +605,39 @@ class ReaderActivity : AppCompatActivity() {
                 launch {
                     viewModel.effect.collect { effect ->
                         when (effect) {
-                            is ReaderEffect.PageConfirmed -> Toast.makeText(
-                                this@ReaderActivity,
-                                getString(R.string.reader_confirmed, effect.page),
-                                Toast.LENGTH_SHORT
-                            ).show()
+                            is ReaderEffect.PageConfirmed -> showToastBanner(
+                                getString(R.string.reader_confirmed, effect.page)
+                            )
 
-                            is ReaderEffect.HighlightRejected -> Toast.makeText(
-                                this@ReaderActivity,
-                                when (effect.error) {
-                                    AddHighlightError.Duplicate ->
-                                        R.string.reader_highlight_duplicate
-
-                                    AddHighlightError.EmptySelection ->
-                                        R.string.reader_highlight_empty
-                                },
-                                Toast.LENGTH_SHORT
-                            ).show()
-
-                            is ReaderEffect.ReminderSaved -> Toast.makeText(
-                                this@ReaderActivity,
+                            is ReaderEffect.HighlightRejected -> showToastBanner(
                                 getString(
-                                    R.string.reminder_saved,
-                                    formatReminderTime(effect.triggerAtMillis)
-                                ),
-                                Toast.LENGTH_SHORT
-                            ).show().also { ensureNotificationsAllowed() }
+                                    when (effect.error) {
+                                        AddHighlightError.Duplicate ->
+                                            R.string.reader_highlight_duplicate
 
-                            ReaderEffect.ReminderDeleted -> Toast.makeText(
-                                this@ReaderActivity,
-                                R.string.reminder_deleted,
-                                Toast.LENGTH_SHORT
-                            ).show()
+                                        AddHighlightError.EmptySelection ->
+                                            R.string.reader_highlight_empty
+                                    }
+                                )
+                            )
 
-                            ReaderEffect.ReminderTimeInPast -> Toast.makeText(
-                                this@ReaderActivity,
-                                R.string.reminder_time_in_past,
-                                Toast.LENGTH_SHORT
-                            ).show()
+                            is ReaderEffect.ReminderSaved -> {
+                                showToastBanner(
+                                    getString(
+                                        R.string.reminder_saved,
+                                        formatReminderTime(effect.triggerAtMillis)
+                                    )
+                                )
+                                ensureNotificationsAllowed()
+                            }
+
+                            ReaderEffect.ReminderDeleted -> showToastBanner(
+                                getString(R.string.reminder_deleted)
+                            )
+
+                            ReaderEffect.ReminderTimeInPast -> showToastBanner(
+                                getString(R.string.reminder_time_in_past)
+                            )
                         }
                     }
                 }
@@ -590,7 +662,7 @@ class ReaderActivity : AppCompatActivity() {
     private fun shareBook(filePath: String, title: String) {
         val file = File(filePath)
         if (!file.exists()) {
-            Toast.makeText(this, R.string.reader_share_error, Toast.LENGTH_SHORT).show()
+            showToastBanner(getString(R.string.reader_share_error))
             return
         }
         val uri = FileProvider.getUriForFile(this, "$packageName.fileprovider", file)
@@ -725,6 +797,42 @@ class ReaderActivity : AppCompatActivity() {
         if (highlightId == NO_HIGHLIGHT) return
          source.removeExtra(EXTRA_HIGHLIGHT_ID)
         viewModel.onIntent(ReaderIntent.OpenHighlight(highlightId))
+    }
+
+    private fun canUseBiometrics(): Boolean {
+        val authenticators = BiometricManager.Authenticators.BIOMETRIC_STRONG or
+            BiometricManager.Authenticators.BIOMETRIC_WEAK
+        return BiometricManager.from(this).canAuthenticate(authenticators) ==
+            BiometricManager.BIOMETRIC_SUCCESS
+    }
+
+    private fun launchBiometricPrompt() {
+        val executor = ContextCompat.getMainExecutor(this)
+        val prompt = BiometricPrompt(
+            this,
+            executor,
+            object : BiometricPrompt.AuthenticationCallback() {
+                override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
+                    viewModel.onIntent(ReaderIntent.BiometricUnlockSucceeded)
+                }
+            }
+        )
+        val info = BiometricPrompt.PromptInfo.Builder()
+            .setTitle(getString(R.string.book_biometric_title))
+            .setSubtitle(getString(R.string.book_biometric_subtitle))
+            .setNegativeButtonText(getString(R.string.book_biometric_negative))
+            .build()
+        prompt.authenticate(info)
+    }
+
+    private fun showToastBanner(message: String) {
+        lifecycleScope.launch {
+            snackbarHostState.currentSnackbarData?.dismiss()
+            snackbarHostState.showSnackbar(
+                message = message,
+                duration = SnackbarDuration.Short
+            )
+        }
     }
 
     private fun fail(messageRes: Int) {

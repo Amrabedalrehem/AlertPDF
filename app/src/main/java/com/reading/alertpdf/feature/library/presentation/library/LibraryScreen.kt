@@ -27,6 +27,10 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import com.reading.alertpdf.R
+import com.reading.alertpdf.core.designsystem.component.AppSnackbarHost
+import com.reading.alertpdf.core.designsystem.component.DeleteConfirmationDialog
+import com.reading.alertpdf.core.designsystem.component.ProtectBookDialog
+import com.reading.alertpdf.core.designsystem.component.RemovePasswordDialog
 import com.reading.alertpdf.core.designsystem.theme.AlertPDFTheme
 import com.reading.alertpdf.feature.library.domain.model.Book
 import com.reading.alertpdf.feature.library.presentation.library.components.BookCard
@@ -63,6 +67,8 @@ internal fun LibraryRoute(
                     is LibraryEffect.OpenReader -> currentOnContinueClick(effect.bookId)
                     is LibraryEffect.ShowAddError ->
                         snackbarHostState.showSnackbar(context.getString(effect.error.toMessageRes()))
+                    is LibraryEffect.ShowMessage ->
+                        snackbarHostState.showSnackbar(context.getString(effect.messageRes))
                 }
             }
         }
@@ -81,7 +87,7 @@ internal fun LibraryScreen(
     Scaffold(
         modifier = modifier,
         contentWindowInsets = WindowInsets(0.dp),
-        snackbarHost = { SnackbarHost(snackbarHostState) },
+        snackbarHost = { AppSnackbarHost(snackbarHostState) },
         floatingActionButton = {
             if (!state.isLoading && !state.loadFailed && state.books.isNotEmpty()) {
                 ExtendedFloatingActionButton(
@@ -154,6 +160,8 @@ internal fun LibraryScreen(
                                 book = book,
                                 onClick = { onIntent(LibraryIntent.BookClicked(book.id)) },
                                 onContinueClick = { onIntent(LibraryIntent.ContinueClicked(book.id)) },
+                                onProtectClick = { onIntent(LibraryIntent.ProtectClicked(book.id)) },
+                                onRemovePasswordClick = { onIntent(LibraryIntent.RemovePasswordClicked(book.id)) },
                                 onDeleteClick = { onIntent(LibraryIntent.DeleteClicked(book.id)) }
                             )
                         }
@@ -165,65 +173,35 @@ internal fun LibraryScreen(
 
     val pendingBook = state.books.firstOrNull { it.id == state.pendingDeleteId }
     if (pendingBook != null) {
-        AlertDialog(
-            onDismissRequest = { onIntent(LibraryIntent.DeleteDismissed) },
-            shape = RoundedCornerShape(24.dp),
-            containerColor = MaterialTheme.colorScheme.surface,
-            title = {
-                Column(verticalArrangement = Arrangement.spacedBy(Dimens.SpaceMd)) {
-                    Box(
-                        modifier = Modifier
-                            .size(44.dp)
-                            .clip(CircleShape)
-                            .background(MaterialTheme.colorScheme.error.copy(alpha = 0.12f)),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = Icons.Outlined.Delete,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.error,
-                            modifier = Modifier.size(22.dp)
-                        )
-                    }
-                    Text(
-                        text = stringResource(R.string.library_delete_title),
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Bold
-                    )
-                }
+        DeleteConfirmationDialog(
+            title = stringResource(R.string.library_delete_title),
+            message = stringResource(R.string.library_delete_message, pendingBook.title),
+            onConfirm = { onIntent(LibraryIntent.DeleteConfirmed) },
+            onDismiss = { onIntent(LibraryIntent.DeleteDismissed) }
+        )
+    }
+
+    val pendingProtectBook = state.books.firstOrNull { it.id == state.pendingProtectBookId }
+    if (pendingProtectBook != null) {
+        ProtectBookDialog(
+            bookTitle = pendingProtectBook.title,
+            errorMessage = state.protectionErrorRes?.let { stringResource(it) },
+            onConfirm = { password, confirmPassword ->
+                onIntent(LibraryIntent.ProtectSubmitted(password, confirmPassword))
             },
-            text = {
-                Text(
-                    text = stringResource(R.string.library_delete_message, pendingBook.title),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.outline
-                )
+            onDismiss = { onIntent(LibraryIntent.ProtectDismissed) }
+        )
+    }
+
+    val pendingRemoveBook = state.books.firstOrNull { it.id == state.pendingRemovePasswordBookId }
+    if (pendingRemoveBook != null) {
+        RemovePasswordDialog(
+            bookTitle = pendingRemoveBook.title,
+            errorMessage = state.protectionErrorRes?.let { stringResource(it) },
+            onConfirm = { currentPassword ->
+                onIntent(LibraryIntent.RemovePasswordSubmitted(currentPassword))
             },
-            confirmButton = {
-                Button(
-                    onClick = { onIntent(LibraryIntent.DeleteConfirmed) },
-                    shape = CircleShape,
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.error,
-                        contentColor = MaterialTheme.colorScheme.onError
-                    ),
-                    contentPadding = PaddingValues(horizontal = Dimens.SpaceLg, vertical = 10.dp)
-                ) {
-                    Text(
-                        text = stringResource(R.string.library_delete),
-                        fontWeight = FontWeight.SemiBold
-                    )
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { onIntent(LibraryIntent.DeleteDismissed) }) {
-                    Text(
-                        text = stringResource(R.string.library_cancel),
-                        color = MaterialTheme.colorScheme.primary,
-                        fontWeight = FontWeight.Medium
-                    )
-                }
-            }
+            onDismiss = { onIntent(LibraryIntent.RemovePasswordDismissed) }
         )
     }
 }

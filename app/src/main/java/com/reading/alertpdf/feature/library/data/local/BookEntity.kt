@@ -13,5 +13,7 @@ internal data class BookEntity(
     val lastOpenedPage: Int = 0,
     val confirmedPage: Int = 0,
     val targetEpochDay: Long? = null,
-    val lastReadAt: Long? = null
+    val lastReadAt: Long? = null,
+    val passwordHash: String? = null,
+    val passwordSalt: String? = null
 )

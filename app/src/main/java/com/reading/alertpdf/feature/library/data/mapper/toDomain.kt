@@ -14,5 +14,6 @@ internal fun BookEntity.toDomain(): Book = Book(
     lastOpenedPage = lastOpenedPage,
     confirmedPage = confirmedPage,
     targetDate = targetEpochDay?.let(LocalDate::ofEpochDay),
-    lastReadAt = lastReadAt?.let(Instant::ofEpochMilli)
+    lastReadAt = lastReadAt?.let(Instant::ofEpochMilli),
+    isProtected = !passwordHash.isNullOrBlank() && !passwordSalt.isNullOrBlank()
 )

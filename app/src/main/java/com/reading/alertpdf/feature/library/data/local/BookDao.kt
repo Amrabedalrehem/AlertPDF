@@ -40,4 +40,7 @@ internal interface BookDao {
     @Query("UPDATE books SET targetEpochDay = :epochDay WHERE id = :bookId")
     suspend fun updateTargetDate(bookId: Long, epochDay: Long?)
 
+    @Query("UPDATE books SET passwordHash = :passwordHash, passwordSalt = :passwordSalt WHERE id = :bookId")
+    suspend fun updateProtection(bookId: Long, passwordHash: String?, passwordSalt: String?)
+
 }

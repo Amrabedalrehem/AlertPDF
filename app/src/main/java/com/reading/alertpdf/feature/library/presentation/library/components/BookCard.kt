@@ -5,6 +5,8 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.Lock
+import androidx.compose.material.icons.outlined.LockOpen
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -29,6 +31,8 @@ internal fun BookCard(
     book: Book,
     onClick: () -> Unit,
     onContinueClick: () -> Unit,
+    onProtectClick: () -> Unit,
+    onRemovePasswordClick: () -> Unit,
     onDeleteClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -45,7 +49,18 @@ internal fun BookCard(
             Modifier.padding(Dimens.SpaceMd),
             verticalArrangement = Arrangement.spacedBy(Dimens.SpaceMd)
         ) {
-            Row(verticalAlignment = Alignment.Top) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(Dimens.SpaceXs)
+            ) {
+                if (book.isProtected) {
+                    Icon(
+                        imageVector = Icons.Outlined.Lock,
+                        contentDescription = stringResource(R.string.book_protected_badge),
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(18.dp)
+                    )
+                }
                 Text(
                     book.title,
                     style = MaterialTheme.typography.titleMedium,
@@ -67,6 +82,28 @@ internal fun BookCard(
                         border = BorderStroke(1.dp, OutlineSubtle),
                         shadowElevation = 2.dp
                     ) {
+                        DropdownMenuItem(
+                            leadingIcon = {
+                                Icon(
+                                    imageVector = if (book.isProtected) Icons.Outlined.LockOpen else Icons.Outlined.Lock,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.primary
+                                )
+                            },
+                            text = {
+                                Text(
+                                    text = stringResource(
+                                        if (book.isProtected) R.string.book_remove_password else R.string.book_protect
+                                    ),
+                                    fontWeight = FontWeight.Medium
+                                )
+                            },
+                            contentPadding = PaddingValues(horizontal = Dimens.SpaceMd, vertical = Dimens.SpaceXs),
+                            onClick = {
+                                menuExpanded = false
+                                if (book.isProtected) onRemovePasswordClick() else onProtectClick()
+                            }
+                        )
                         DropdownMenuItem(
                             leadingIcon = {
                                 Icon(
@@ -127,6 +164,8 @@ private fun BookCardPreview() {
             ),
             onClick = {},
             onContinueClick = {},
+            onProtectClick = {},
+            onRemovePasswordClick = {},
             onDeleteClick = {}
         )
     }

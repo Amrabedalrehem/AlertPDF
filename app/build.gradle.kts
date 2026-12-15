@@ -92,6 +92,8 @@ dependencies {
     implementation(libs.kotlinx.serialization.core)
     //splash
     implementation(libs.androidx.core.splashscreen)
+    // Biometric
+    implementation(libs.androidx.biometric)
     // Tests
     testImplementation(libs.junit)
     androidTestImplementation(platform(libs.androidx.compose.bom))

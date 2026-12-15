@@ -27,6 +27,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import com.reading.alertpdf.R
+import com.reading.alertpdf.core.designsystem.component.AppScreenHeader
 import com.reading.alertpdf.core.designsystem.component.AppSnackbarHost
 import com.reading.alertpdf.core.designsystem.component.DeleteConfirmationDialog
 import com.reading.alertpdf.core.designsystem.component.ProtectBookDialog
@@ -113,18 +114,11 @@ internal fun LibraryScreen(
         Column(Modifier
             .padding(padding)
             .fillMaxSize()) {
-            Surface(
-                color = MaterialTheme.colorScheme.surface,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Text(
-                    stringResource(R.string.tab_library),
-                    style = MaterialTheme.typography.headlineSmall,
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier.padding(horizontal = Dimens.SpaceMd, vertical = Dimens.SpaceMd)
-                )
-            }
-            HorizontalDivider(color = OutlineSubtle, thickness = 1.dp)
+            AppScreenHeader(
+                iconRes = R.drawable.ic_library,
+                title = stringResource(R.string.tab_library),
+                modifier = Modifier.padding(horizontal = Dimens.SpaceMd, vertical = Dimens.SpaceSm)
+            )
             Box(Modifier
                 .weight(1f)
                 .fillMaxWidth()) {

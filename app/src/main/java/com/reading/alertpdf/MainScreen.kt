@@ -17,7 +17,7 @@ import com.reading.alertpdf.feature.library.presentation.library.LibraryRoute
 import com.reading.alertpdf.feature.library.presentation.reminders.BookRemindersRoute
 import com.reading.alertpdf.feature.reader.presentation.ReaderActivity
 import com.reading.alertpdf.feature.reminders.presentation.reminders.RemindersRoute
-import com.reading.alertpdf.feature.settings.presentation.settings.SettingsScreen
+import com.reading.alertpdf.feature.settings.presentation.settings.SettingsRoute
 import com.reading.alertpdf.navigation.AppRoute
 import com.reading.alertpdf.navigation.TopLevelTab
 import com.reading.alertpdf.navigation.rememberNavigationState
@@ -102,7 +102,7 @@ internal fun MainScreen(modifier: Modifier = Modifier) {
             }
 
             entry<AppRoute.Settings> {
-                SettingsScreen()
+                SettingsRoute()
             }
         }
     )

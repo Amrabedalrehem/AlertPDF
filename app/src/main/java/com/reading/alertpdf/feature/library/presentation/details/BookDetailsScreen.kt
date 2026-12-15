@@ -1,6 +1,7 @@
 package com.reading.alertpdf.feature.library.presentation.details
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -52,6 +53,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
@@ -78,6 +80,8 @@ import com.reading.alertpdf.feature.reminders.domain.model.ReminderListItem
 import com.reading.alertpdf.feature.reminders.domain.model.ReminderStatus
 import com.reading.alertpdf.feature.reminders.presentation.components.ReminderCard
 import com.reading.alertpdf.ui.theme.Dimens
+import com.reading.alertpdf.ui.theme.Indigo
+import com.reading.alertpdf.ui.theme.IndigoContainer
 import com.reading.alertpdf.ui.theme.OutlineSubtle
 import java.time.Instant
 import java.time.LocalDate
@@ -136,28 +140,33 @@ internal fun BookDetailsScreen(
         snackbarHost = { AppSnackbarHost(snackbarHostState) }
     ) { padding ->
         Column(Modifier.padding(padding).fillMaxSize()) {
-            Surface(
-                color = MaterialTheme.colorScheme.surface,
-                modifier = Modifier.fillMaxWidth()
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = Dimens.SpaceMd, vertical = Dimens.SpaceSm),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                Row(
-                    modifier = Modifier.padding(vertical = Dimens.SpaceXs, horizontal = Dimens.SpaceXs),
-                    verticalAlignment = Alignment.CenterVertically
+                IconButton(
+                    onClick = { onIntent(BookDetailsIntent.BackClicked) },
+                    modifier = Modifier
+                        .size(40.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(IndigoContainer)
                 ) {
-                    IconButton(onClick = { onIntent(BookDetailsIntent.BackClicked) }) {
-                        Icon(
-                            Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = stringResource(R.string.details_back)
-                        )
-                    }
-                    Text(
-                        text = stringResource(R.string.library_book_details),
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Bold
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                        contentDescription = stringResource(R.string.details_back),
+                        tint = Indigo
                     )
                 }
+                Text(
+                    text = stringResource(R.string.library_book_details),
+                    style = MaterialTheme.typography.headlineSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
             }
-            HorizontalDivider(color = OutlineSubtle, thickness = 1.dp)
 
             val book = state.book
             val plan = state.plan

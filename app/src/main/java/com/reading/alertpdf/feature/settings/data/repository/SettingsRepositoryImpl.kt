@@ -1,7 +1,9 @@
 package com.reading.alertpdf.feature.settings.data.repository
 
+import android.app.LocaleManager
 import android.content.Context
 import android.os.Build
+import android.os.LocaleList
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.net.toUri
 import androidx.core.os.LocaleListCompat
@@ -52,10 +54,18 @@ internal class SettingsRepositoryImpl @Inject constructor(
     override suspend fun setAppLanguage(language: AppLanguage) {
         withContext(mainDispatcher) {
             LocaleHelper.saveLanguageTag(context, language.tag)
-            val locales = language.tag
-                ?.let { LocaleListCompat.forLanguageTags(it) }
-                ?: LocaleListCompat.getEmptyLocaleList()
-            AppCompatDelegate.setApplicationLocales(locales)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                val localeManager = context.getSystemService(LocaleManager::class.java)
+                val locales = language.tag
+                    ?.let { LocaleList.forLanguageTags(it) }
+                    ?: LocaleList.getEmptyLocaleList()
+                localeManager?.applicationLocales = locales
+            } else {
+                val locales = language.tag
+                    ?.let { LocaleListCompat.forLanguageTags(it) }
+                    ?: LocaleListCompat.getEmptyLocaleList()
+                AppCompatDelegate.setApplicationLocales(locales)
+            }
             languageFlow.value = language
         }
     }
@@ -120,8 +130,9 @@ internal class SettingsRepositoryImpl @Inject constructor(
 
     private fun readCurrentLanguage(): AppLanguage =
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            val locales = AppCompatDelegate.getApplicationLocales()
-            if (locales.isEmpty) AppLanguage.SYSTEM
+            val localeManager = context.getSystemService(LocaleManager::class.java)
+            val locales = localeManager?.applicationLocales
+            if (locales == null || locales.isEmpty) AppLanguage.SYSTEM
             else AppLanguage.fromTag(locales[0]?.toLanguageTag())
         } else {
             AppLanguage.fromTag(LocaleHelper.getSavedLanguageTag(context))

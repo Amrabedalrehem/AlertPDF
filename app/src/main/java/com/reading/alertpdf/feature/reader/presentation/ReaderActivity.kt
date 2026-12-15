@@ -72,6 +72,7 @@ import com.reading.alertpdf.feature.reader.presentation.components.HorizontalPag
 import com.reading.alertpdf.feature.reader.presentation.components.ReaderBottomBar
 import com.reading.alertpdf.feature.reader.presentation.components.ReaderTopBar
 import com.reading.alertpdf.feature.reminders.presentation.components.AddReminderSheet
+import com.reading.alertpdf.feature.settings.data.local.LocaleHelper
 import dagger.hilt.android.AndroidEntryPoint
 import java.io.File
 import java.time.Instant
@@ -98,6 +99,10 @@ class ReaderActivity : AppCompatActivity() {
     private lateinit var commentOverlayView: ComposeView
     private lateinit var horizontalViewerView: ComposeView
     private val voiceNoteHelper by lazy { VoiceNoteHelper(this) }
+
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(LocaleHelper.wrapContext(newBase))
+    }
 
     private val notificationPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission()

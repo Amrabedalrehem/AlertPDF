@@ -29,6 +29,8 @@ import androidx.lifecycle.repeatOnLifecycle
 import com.reading.alertpdf.R
 import com.reading.alertpdf.core.designsystem.component.AppSnackbarHost
 import com.reading.alertpdf.core.designsystem.component.DeleteConfirmationDialog
+import com.reading.alertpdf.core.designsystem.component.ProtectBookDialog
+import com.reading.alertpdf.core.designsystem.component.RemovePasswordDialog
 import com.reading.alertpdf.core.designsystem.theme.AlertPDFTheme
 import com.reading.alertpdf.feature.library.domain.model.Book
 import com.reading.alertpdf.feature.library.presentation.library.components.BookCard
@@ -65,6 +67,8 @@ internal fun LibraryRoute(
                     is LibraryEffect.OpenReader -> currentOnContinueClick(effect.bookId)
                     is LibraryEffect.ShowAddError ->
                         snackbarHostState.showSnackbar(context.getString(effect.error.toMessageRes()))
+                    is LibraryEffect.ShowMessage ->
+                        snackbarHostState.showSnackbar(context.getString(effect.messageRes))
                 }
             }
         }
@@ -156,6 +160,8 @@ internal fun LibraryScreen(
                                 book = book,
                                 onClick = { onIntent(LibraryIntent.BookClicked(book.id)) },
                                 onContinueClick = { onIntent(LibraryIntent.ContinueClicked(book.id)) },
+                                onProtectClick = { onIntent(LibraryIntent.ProtectClicked(book.id)) },
+                                onRemovePasswordClick = { onIntent(LibraryIntent.RemovePasswordClicked(book.id)) },
                                 onDeleteClick = { onIntent(LibraryIntent.DeleteClicked(book.id)) }
                             )
                         }
@@ -172,6 +178,30 @@ internal fun LibraryScreen(
             message = stringResource(R.string.library_delete_message, pendingBook.title),
             onConfirm = { onIntent(LibraryIntent.DeleteConfirmed) },
             onDismiss = { onIntent(LibraryIntent.DeleteDismissed) }
+        )
+    }
+
+    val pendingProtectBook = state.books.firstOrNull { it.id == state.pendingProtectBookId }
+    if (pendingProtectBook != null) {
+        ProtectBookDialog(
+            bookTitle = pendingProtectBook.title,
+            errorMessage = state.protectionErrorRes?.let { stringResource(it) },
+            onConfirm = { password, confirmPassword ->
+                onIntent(LibraryIntent.ProtectSubmitted(password, confirmPassword))
+            },
+            onDismiss = { onIntent(LibraryIntent.ProtectDismissed) }
+        )
+    }
+
+    val pendingRemoveBook = state.books.firstOrNull { it.id == state.pendingRemovePasswordBookId }
+    if (pendingRemoveBook != null) {
+        RemovePasswordDialog(
+            bookTitle = pendingRemoveBook.title,
+            errorMessage = state.protectionErrorRes?.let { stringResource(it) },
+            onConfirm = { currentPassword ->
+                onIntent(LibraryIntent.RemovePasswordSubmitted(currentPassword))
+            },
+            onDismiss = { onIntent(LibraryIntent.RemovePasswordDismissed) }
         )
     }
 }

@@ -21,4 +21,7 @@ internal interface BookRepository {
 
     suspend fun deleteBook(bookId: Long)
     suspend fun updateConfirmedPage(bookId: Long, page: Int)
+    suspend fun protectBook(bookId: Long, password: String)
+    suspend fun verifyBookPassword(bookId: Long, password: String): Boolean
+    suspend fun removeBookProtection(bookId: Long, currentPassword: String): Boolean
 }

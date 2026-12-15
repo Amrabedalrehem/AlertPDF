@@ -3,6 +3,7 @@ package com.reading.alertpdf.feature.reader.presentation
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.reading.alertpdf.R
 import com.reading.alertpdf.core.common.result.AppResult
 import com.reading.alertpdf.feature.comment.domain.usecase.AddCommentUseCase
 import com.reading.alertpdf.feature.comment.domain.usecase.DeleteCommentUseCase
@@ -18,6 +19,7 @@ import com.reading.alertpdf.feature.highlight.domain.usecase.ObserveHighlightsUs
 import com.reading.alertpdf.feature.library.domain.usecase.ConfirmReadingPageUseCase
 import com.reading.alertpdf.feature.library.domain.usecase.GetBookUseCase
 import com.reading.alertpdf.feature.library.domain.usecase.SaveLastOpenedPageUseCase
+import com.reading.alertpdf.feature.library.domain.usecase.VerifyBookPasswordUseCase
 import com.reading.alertpdf.feature.reminders.domain.model.ReminderStatus
 import com.reading.alertpdf.feature.reminders.domain.notification.ReminderNotifier
 import com.reading.alertpdf.feature.reminders.domain.usecase.CancelReminderUseCase
@@ -48,6 +50,7 @@ internal class ReaderViewModel @Inject constructor(
     private val getBook: GetBookUseCase,
     private val saveLastOpenedPage: SaveLastOpenedPageUseCase,
     private val confirmReadingPage: ConfirmReadingPageUseCase,
+    private val verifyBookPassword: VerifyBookPasswordUseCase,
     private val observeHighlights: ObserveHighlightsUseCase,
     private val addHighlight: AddHighlightUseCase,
     private val changeHighlightColor: ChangeHighlightColorUseCase,
@@ -197,6 +200,20 @@ internal class ReaderViewModel @Inject constructor(
             is ReaderIntent.DeleteComment -> deleteBookComment(intent.commentId)
             is ReaderIntent.CommentTapped -> _state.update { it.copy(selectedCommentId = intent.commentId) }
             ReaderIntent.CommentDialogDismissed -> _state.update { it.copy(selectedCommentId = null) }
+            is ReaderIntent.UnlockWithPassword -> unlockWithPassword(intent.password)
+            ReaderIntent.BiometricUnlockSucceeded -> _state.update {
+                it.copy(isLocked = false, unlockErrorRes = null)
+            }
+        }
+    }
+
+    private fun unlockWithPassword(password: String) {
+        viewModelScope.launch {
+            if (verifyBookPassword(bookId, password)) {
+                _state.update { it.copy(isLocked = false, unlockErrorRes = null) }
+            } else {
+                _state.update { it.copy(unlockErrorRes = R.string.book_password_incorrect_error) }
+            }
         }
     }
 
@@ -286,6 +303,7 @@ internal class ReaderViewModel @Inject constructor(
                     isLoading = false,
                     book = book,
                     notFound = book == null,
+                    isLocked = book?.isProtected == true,
                     currentPage = book?.lastOpenedPage ?: 0
                 )
             }

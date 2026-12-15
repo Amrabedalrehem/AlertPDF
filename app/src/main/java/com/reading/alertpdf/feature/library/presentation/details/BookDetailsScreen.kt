@@ -21,6 +21,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material.icons.outlined.Lock
+import androidx.compose.material.icons.outlined.LockOpen
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -63,7 +65,9 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import com.reading.alertpdf.R
+import com.reading.alertpdf.core.designsystem.component.ProtectBookDialog
 import com.reading.alertpdf.core.designsystem.component.ReadingProgress
+import com.reading.alertpdf.core.designsystem.component.RemovePasswordDialog
 import com.reading.alertpdf.core.designsystem.theme.AlertPDFTheme
 import com.reading.alertpdf.feature.highlight.domain.model.HighlightColor
 import com.reading.alertpdf.feature.library.domain.model.Book
@@ -109,6 +113,8 @@ internal fun BookDetailsRoute(
                         currentOnSeeAllReminders(effect.bookId)
                     BookDetailsEffect.ShowDateError ->
                         snackbarHostState.showSnackbar(context.getString(R.string.details_date_in_past))
+                    is BookDetailsEffect.ShowMessage ->
+                        snackbarHostState.showSnackbar(context.getString(effect.messageRes))
                 }
             }
         }
@@ -178,6 +184,29 @@ internal fun BookDetailsScreen(
             onDismiss = { onIntent(BookDetailsIntent.DatePickerDismissed) }
         )
     }
+
+    val currentBook = state.book
+    if (state.isProtectDialogVisible && currentBook != null) {
+        ProtectBookDialog(
+            bookTitle = currentBook.title,
+            errorMessage = state.protectionErrorRes?.let { stringResource(it) },
+            onConfirm = { password, confirmPassword ->
+                onIntent(BookDetailsIntent.ProtectSubmitted(password, confirmPassword))
+            },
+            onDismiss = { onIntent(BookDetailsIntent.ProtectDismissed) }
+        )
+    }
+
+    if (state.isRemovePasswordDialogVisible && currentBook != null) {
+        RemovePasswordDialog(
+            bookTitle = currentBook.title,
+            errorMessage = state.protectionErrorRes?.let { stringResource(it) },
+            onConfirm = { currentPassword ->
+                onIntent(BookDetailsIntent.RemovePasswordSubmitted(currentPassword))
+            },
+            onDismiss = { onIntent(BookDetailsIntent.RemovePasswordDismissed) }
+        )
+    }
 }
 
 @Composable
@@ -225,6 +254,43 @@ private fun BookDetailsContent(
             onEditClick = { onIntent(BookDetailsIntent.EditTargetClicked) },
             onClearClick = { onIntent(BookDetailsIntent.ClearTargetClicked) }
         )
+
+        Card(
+            onClick = {
+                if (book.isProtected) {
+                    onIntent(BookDetailsIntent.RemovePasswordClicked)
+                } else {
+                    onIntent(BookDetailsIntent.ProtectClicked)
+                }
+            },
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(20.dp),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+            border = BorderStroke(1.dp, OutlineSubtle),
+            elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(Dimens.SpaceMd),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(Dimens.SpaceSm)
+            ) {
+                Icon(
+                    imageVector = if (book.isProtected) Icons.Outlined.LockOpen else Icons.Outlined.Lock,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary
+                )
+                Text(
+                    text = stringResource(
+                        if (book.isProtected) R.string.book_remove_password else R.string.book_protect
+                    ),
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.weight(1f)
+                )
+            }
+        }
 
         Button(
             onClick = { onIntent(BookDetailsIntent.ContinueClicked) },

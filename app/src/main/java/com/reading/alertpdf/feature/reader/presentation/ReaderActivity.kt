@@ -24,19 +24,25 @@ import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
+import androidx.biometric.BiometricManager
+import androidx.biometric.BiometricPrompt
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.core.app.NotificationManagerCompat
+import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import androidx.core.net.toUri
 import androidx.core.view.ViewCompat
@@ -56,6 +62,7 @@ import com.reading.alertpdf.feature.highlight.presentation.components.HighlightC
 import com.reading.alertpdf.feature.highlight.presentation.composeColor
 import com.reading.alertpdf.feature.reader.presentation.audio.VoiceNoteHelper
 import com.reading.alertpdf.feature.reader.presentation.components.AddCommentSheet
+import com.reading.alertpdf.feature.reader.presentation.components.BookLockScreen
 import com.reading.alertpdf.feature.reader.presentation.components.CommentBubbleOverlay
 import com.reading.alertpdf.feature.reader.presentation.components.CommentDetailDialog
 import com.reading.alertpdf.feature.reader.presentation.components.CommentsSheet
@@ -143,7 +150,9 @@ class ReaderActivity : AppCompatActivity() {
     }
 
     override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
-        tapDetector.onTouchEvent(ev)
+        if (!viewModel.state.value.isLocked) {
+            tapDetector.onTouchEvent(ev)
+        }
         return super.dispatchTouchEvent(ev)
     }
 
@@ -523,7 +532,31 @@ class ReaderActivity : AppCompatActivity() {
         val snackbarOverlay = ComposeView(this).apply {
             setContent {
                 AlertPDFTheme {
+                    val state by viewModel.state.collectAsStateWithLifecycle()
+                    val lockedBook = state.book
+                    var promptedBiometrics by rememberSaveable { mutableStateOf(false) }
+                    val biometricsAvailable = canUseBiometrics()
+
+                    LaunchedEffect(state.isLocked, lockedBook?.id) {
+                        if (state.isLocked && lockedBook != null && biometricsAvailable && !promptedBiometrics) {
+                            promptedBiometrics = true
+                            launchBiometricPrompt()
+                        }
+                    }
+
                     Box(modifier = Modifier.fillMaxSize()) {
+                        if (state.isLocked && lockedBook != null) {
+                            BookLockScreen(
+                                bookTitle = lockedBook.title,
+                                errorMessage = state.unlockErrorRes?.let { stringResource(it) },
+                                biometricAvailable = biometricsAvailable,
+                                onUnlockWithPassword = { password ->
+                                    viewModel.onIntent(ReaderIntent.UnlockWithPassword(password))
+                                },
+                                onBiometricClick = ::launchBiometricPrompt,
+                                onBackClick = ::closeReader
+                            )
+                        }
                         AppSnackbarHost(
                             hostState = snackbarHostState,
                             modifier = Modifier
@@ -764,6 +797,32 @@ class ReaderActivity : AppCompatActivity() {
         if (highlightId == NO_HIGHLIGHT) return
          source.removeExtra(EXTRA_HIGHLIGHT_ID)
         viewModel.onIntent(ReaderIntent.OpenHighlight(highlightId))
+    }
+
+    private fun canUseBiometrics(): Boolean {
+        val authenticators = BiometricManager.Authenticators.BIOMETRIC_STRONG or
+            BiometricManager.Authenticators.BIOMETRIC_WEAK
+        return BiometricManager.from(this).canAuthenticate(authenticators) ==
+            BiometricManager.BIOMETRIC_SUCCESS
+    }
+
+    private fun launchBiometricPrompt() {
+        val executor = ContextCompat.getMainExecutor(this)
+        val prompt = BiometricPrompt(
+            this,
+            executor,
+            object : BiometricPrompt.AuthenticationCallback() {
+                override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
+                    viewModel.onIntent(ReaderIntent.BiometricUnlockSucceeded)
+                }
+            }
+        )
+        val info = BiometricPrompt.PromptInfo.Builder()
+            .setTitle(getString(R.string.book_biometric_title))
+            .setSubtitle(getString(R.string.book_biometric_subtitle))
+            .setNegativeButtonText(getString(R.string.book_biometric_negative))
+            .build()
+        prompt.authenticate(info)
     }
 
     private fun showToastBanner(message: String) {

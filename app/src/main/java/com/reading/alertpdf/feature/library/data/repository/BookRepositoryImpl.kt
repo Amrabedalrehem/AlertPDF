@@ -5,6 +5,7 @@ import com.reading.alertpdf.core.common.result.AppResult
 import com.reading.alertpdf.feature.library.data.local.BookDao
 import com.reading.alertpdf.feature.library.data.mapper.toDomain
 import com.reading.alertpdf.feature.library.data.mapper.toEntity
+import com.reading.alertpdf.feature.library.data.security.PasswordHasher
 import com.reading.alertpdf.feature.library.data.storage.ImportedPdf
 import com.reading.alertpdf.feature.library.data.storage.PdfStorage
 import com.reading.alertpdf.feature.library.domain.model.AddBookError
@@ -70,5 +71,23 @@ internal class BookRepositoryImpl @Inject constructor(
 
     override suspend fun setTargetDate(bookId: Long, date: LocalDate?) {
         bookDao.updateTargetDate(bookId, date?.toEpochDay())
+    }
+
+    override suspend fun protectBook(bookId: Long, password: String) {
+        val hashed = PasswordHasher.hash(password)
+        bookDao.updateProtection(bookId, hashed.hash, hashed.salt)
+    }
+
+    override suspend fun verifyBookPassword(bookId: Long, password: String): Boolean {
+        val entity = bookDao.getById(bookId) ?: return false
+        val hash = entity.passwordHash ?: return false
+        val salt = entity.passwordSalt ?: return false
+        return PasswordHasher.verify(password, hash, salt)
+    }
+
+    override suspend fun removeBookProtection(bookId: Long, currentPassword: String): Boolean {
+        if (!verifyBookPassword(bookId, currentPassword)) return false
+        bookDao.updateProtection(bookId, null, null)
+        return true
     }
 }

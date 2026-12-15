@@ -13,7 +13,8 @@ internal data class Book(
     val lastOpenedPage: Int = 0,
     val confirmedPage: Int = 0,
     val targetDate: LocalDate? = null,
-    val lastReadAt: Instant? = null
+    val lastReadAt: Instant? = null,
+    val isProtected: Boolean = false
 ) {
     val progress: Float
         get() = if (pageCount > 0) (confirmedPage.toFloat() / pageCount).coerceIn(0f, 1f) else 0f

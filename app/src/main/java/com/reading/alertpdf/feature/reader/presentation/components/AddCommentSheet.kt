@@ -1,6 +1,8 @@
 package com.reading.alertpdf.feature.reader.presentation.components
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -8,17 +10,22 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Send
+import androidx.compose.material.icons.automirrored.outlined.Comment
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
@@ -28,6 +35,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
@@ -35,6 +44,8 @@ import androidx.compose.ui.unit.dp
 import com.reading.alertpdf.R
 import com.reading.alertpdf.core.designsystem.theme.AlertPDFTheme
 import com.reading.alertpdf.ui.theme.Dimens
+import com.reading.alertpdf.ui.theme.OutlineSubtle
+import com.reading.alertpdf.ui.theme.SurfaceCard
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -52,6 +63,8 @@ internal fun AddCommentSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
+        containerColor = MaterialTheme.colorScheme.surface,
+        shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
         modifier = modifier
     ) {
         Column(
@@ -61,10 +74,9 @@ internal fun AddCommentSheet(
                 .padding(bottom = Dimens.SpaceLg),
             verticalArrangement = Arrangement.spacedBy(Dimens.SpaceMd)
         ) {
-            Text(
-                text = stringResource(R.string.reader_comment_detail_title, page),
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold
+            CommentHeader(
+                page = page,
+                icon = Icons.AutoMirrored.Outlined.Comment
             )
 
             if (isRecording) {
@@ -93,7 +105,7 @@ internal fun AddCommentSheet(
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(Dimens.SpaceXs)
+                    horizontalArrangement = Arrangement.spacedBy(Dimens.SpaceSm)
                 ) {
                     OutlinedTextField(
                         value = draft,
@@ -101,21 +113,44 @@ internal fun AddCommentSheet(
                         placeholder = {
                             Text(stringResource(R.string.reader_comment_hint, page))
                         },
+                        shape = RoundedCornerShape(16.dp),
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedContainerColor = SurfaceCard,
+                            unfocusedContainerColor = SurfaceCard,
+                            focusedBorderColor = MaterialTheme.colorScheme.primary,
+                            unfocusedBorderColor = OutlineSubtle
+                        ),
                         modifier = Modifier.weight(1f),
                         maxLines = 4
                     )
-                    FilledTonalIconButton(onClick = onToggleRecord) {
+                    FilledIconButton(
+                        onClick = onToggleRecord,
+                        modifier = Modifier.size(48.dp),
+                        shape = CircleShape,
+                        colors = IconButtonDefaults.filledIconButtonColors(
+                            containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                            contentColor = MaterialTheme.colorScheme.onSecondaryContainer
+                        )
+                    ) {
                         Icon(
                             Icons.Default.Mic,
                             contentDescription = stringResource(R.string.reader_comment_record)
                         )
                     }
-                    FilledTonalIconButton(
+                    FilledIconButton(
                         enabled = draft.isNotBlank(),
                         onClick = {
                             onSendText(draft)
                             draft = ""
-                        }
+                        },
+                        modifier = Modifier.size(48.dp),
+                        shape = CircleShape,
+                        colors = IconButtonDefaults.filledIconButtonColors(
+                            containerColor = MaterialTheme.colorScheme.primary,
+                            contentColor = MaterialTheme.colorScheme.onPrimary,
+                            disabledContainerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.38f),
+                            disabledContentColor = MaterialTheme.colorScheme.onPrimary
+                        )
                     ) {
                         Icon(
                             Icons.AutoMirrored.Filled.Send,
@@ -125,6 +160,40 @@ internal fun AddCommentSheet(
                 }
             }
         }
+    }
+}
+
+@Composable
+internal fun CommentHeader(
+    page: Int,
+    icon: ImageVector,
+    modifier: Modifier = Modifier
+) {
+    Row(
+        modifier = modifier,
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Dimens.SpaceSm)
+    ) {
+        Box(
+            modifier = Modifier
+                .size(36.dp)
+                .clip(CircleShape)
+                .background(MaterialTheme.colorScheme.primaryContainer),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(18.dp)
+            )
+        }
+        Text(
+            text = stringResource(R.string.reader_comment_detail_title, page),
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.onSurface
+        )
     }
 }
 

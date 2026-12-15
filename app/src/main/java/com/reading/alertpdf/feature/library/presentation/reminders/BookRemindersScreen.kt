@@ -33,6 +33,8 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import com.reading.alertpdf.R
+import com.reading.alertpdf.core.designsystem.component.ReminderEmptyIllustration
+import com.reading.alertpdf.core.designsystem.component.ReminderEmptyState
 import com.reading.alertpdf.core.designsystem.theme.AlertPDFTheme
 import com.reading.alertpdf.feature.highlight.domain.model.HighlightColor
 import com.reading.alertpdf.feature.reminders.domain.model.ReminderListItem
@@ -114,18 +116,13 @@ internal fun BookRemindersScreen(
                     CircularProgressIndicator()
                 }
 
-                state.reminders.isEmpty() -> Box(
+                state.reminders.isEmpty() -> ReminderEmptyState(
+                    illustration = ReminderEmptyIllustration.BookReminders,
+                    title = stringResource(R.string.details_reminders_empty),
                     modifier = Modifier
                         .fillMaxSize()
-                        .padding(Dimens.SpaceLg),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = stringResource(R.string.details_reminders_empty),
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
+                        .padding(Dimens.SpaceLg)
+                )
 
                 else -> LazyColumn(
                     modifier = Modifier.fillMaxSize(),

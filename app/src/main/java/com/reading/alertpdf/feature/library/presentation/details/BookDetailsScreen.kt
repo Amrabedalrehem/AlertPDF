@@ -40,6 +40,8 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDatePickerState
+import com.reading.alertpdf.core.designsystem.component.ReminderEmptyIllustration
+import com.reading.alertpdf.core.designsystem.component.ReminderEmptyState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -277,10 +279,13 @@ private fun BookRemindersSection(
         }
 
         if (reminders.isEmpty()) {
-            Text(
-                text = stringResource(R.string.details_reminders_empty),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+            ReminderEmptyState(
+                illustration = ReminderEmptyIllustration.BookReminders,
+                title = stringResource(R.string.details_reminders_empty),
+                illustrationSize = 112.dp,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = Dimens.SpaceSm)
             )
         } else {
             reminders.take(2).forEach { item ->

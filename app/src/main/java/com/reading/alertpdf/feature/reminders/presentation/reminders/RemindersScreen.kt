@@ -34,6 +34,8 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.reading.alertpdf.R
+import com.reading.alertpdf.core.designsystem.component.ReminderEmptyIllustration
+import com.reading.alertpdf.core.designsystem.component.ReminderEmptyState
 import com.reading.alertpdf.core.designsystem.theme.AlertPDFTheme
 import com.reading.alertpdf.feature.highlight.domain.model.HighlightColor
 import com.reading.alertpdf.feature.reader.presentation.ReaderActivity
@@ -156,6 +158,11 @@ internal fun RemindersScreen(
             }
 
             items.isEmpty() -> EmptyState(
+                illustration = if (state.selectedTab == RemindersTab.Upcoming) {
+                    ReminderEmptyIllustration.UpcomingReminders
+                } else {
+                    ReminderEmptyIllustration.FinishedReminders
+                },
                 titleRes = if (state.selectedTab == RemindersTab.Upcoming) {
                     R.string.reminders_empty_upcoming_title
                 } else {
@@ -185,32 +192,19 @@ internal fun RemindersScreen(
 }
 
 @Composable
-private fun EmptyState(titleRes: Int, bodyRes: Int) {
-    Box(
+private fun EmptyState(
+    illustration: ReminderEmptyIllustration,
+    titleRes: Int,
+    bodyRes: Int
+) {
+    ReminderEmptyState(
+        illustration = illustration,
+        title = stringResource(titleRes),
+        body = stringResource(bodyRes),
         modifier = Modifier
             .fillMaxSize()
-            .padding(32.dp),
-        contentAlignment = Alignment.Center
-    ) {
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Text(
-                text = stringResource(titleRes),
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold,
-                textAlign = TextAlign.Center
-            )
-            Text(
-                text = stringResource(bodyRes),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center
-            )
-        }
-    }
+            .padding(32.dp)
+    )
 }
 
 @Preview(locale = "ar", showBackground = true)

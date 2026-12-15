@@ -132,7 +132,7 @@ internal class ReaderViewModel @Inject constructor(
             ReaderIntent.HighlightDeleteConfirmed -> deleteSelected()
 
             ReaderIntent.HighlightAddReminderClicked -> _state.update { it.copy(isAddingReminder = true) }
-            ReaderIntent.ReminderSheetDismissed -> _state.update { it.copy(isAddingReminder = false) }
+            ReaderIntent.ReminderSheetDismissed -> closeHighlightMenu()
             is ReaderIntent.ReminderSaveClicked -> saveReminder(intent.triggerAtMillis)
 
             is ReaderIntent.OpenHighlight -> openHighlight(intent.highlightId)

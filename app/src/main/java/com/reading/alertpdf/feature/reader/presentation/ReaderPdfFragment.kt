@@ -140,19 +140,21 @@ class ReaderPdfFragment : PdfViewerFragment() {
             override fun onPrepareSelectionMenuItems(
                 components: MutableList<androidx.pdf.selection.ContextMenuComponent>
             ) {
-                val label = context?.getString(R.string.reader_highlight_menu) ?: return
-                components.add(
-                    SelectionMenuComponent("reader_highlight", label, null) {
-                        requestHighlight()
-                        close()
-                    }
-                )
-                val commentLabel = context?.getString(R.string.reader_comment_add_action) ?: return
-                components.add(
-                    SelectionMenuComponent("reader_comment", commentLabel, null) {
-                        requestComment()
-                        close()
-                    }
+                val ctx = context ?: return
+                val highlightLabel = ctx.getString(R.string.reader_highlight_menu)
+                val commentLabel = ctx.getString(R.string.reader_comment_add_action)
+                components.addAll(
+                    0,
+                    listOf(
+                        SelectionMenuComponent("reader_highlight", highlightLabel, highlightLabel) {
+                            requestHighlight()
+                            close()
+                        },
+                        SelectionMenuComponent("reader_comment", commentLabel, commentLabel) {
+                            requestComment()
+                            close()
+                        }
+                    )
                 )
             }
         })

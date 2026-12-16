@@ -728,18 +728,35 @@ class ReaderActivity : AppCompatActivity() {
 
         updateTaskDescription(book.title)
 
-        val fragment = supportFragmentManager
-            .findFragmentById(R.id.reader_container) as? ReaderPdfFragment
-            ?: ReaderPdfFragment().also { created ->
-                supportFragmentManager.beginTransaction()
-                    .replace(R.id.reader_container, created)
-                    .commitNow()
+        val isVertical = state.viewMode == ReaderViewMode.VERTICAL
+        pdfContainerView.visibility = if (isVertical) View.VISIBLE else View.GONE
+        commentOverlayView.visibility = if (isVertical) View.VISIBLE else View.GONE
+        horizontalViewerView.visibility = if (isVertical) View.GONE else View.VISIBLE
 
-                created.open(
-                    Uri.fromFile(File(book.filePath)),
-                    book.lastOpenedPage
-                )
+        if (!isVertical) {
+            supportFragmentManager.findFragmentById(R.id.reader_container)?.let { existing ->
+                loadedPdfDocument = null
+                visiblePageLocations = emptyMap()
+                supportFragmentManager.beginTransaction()
+                    .remove(existing)
+                    .commitNow()
             }
+            lastViewMode = state.viewMode
+            return
+        }
+
+        val existingFragment = supportFragmentManager
+            .findFragmentById(R.id.reader_container) as? ReaderPdfFragment
+        val fragment = existingFragment ?: ReaderPdfFragment().also { created ->
+            supportFragmentManager.beginTransaction()
+                .replace(R.id.reader_container, created)
+                .commitNow()
+
+            created.open(
+                Uri.fromFile(File(book.filePath)),
+                state.currentPage
+            )
+        }
 
         fragment.onPageChanged = {
             viewModel.onIntent(ReaderIntent.PageChanged(it))
@@ -770,12 +787,10 @@ class ReaderActivity : AppCompatActivity() {
 
         fragment.showHighlights(state.highlights)
 
-        val isVertical = state.viewMode == ReaderViewMode.VERTICAL
-        pdfContainerView.visibility = if (isVertical) View.VISIBLE else View.GONE
-        commentOverlayView.visibility = if (isVertical) View.VISIBLE else View.GONE
-        horizontalViewerView.visibility = if (isVertical) View.GONE else View.VISIBLE
-
-        if (lastViewMode == ReaderViewMode.HORIZONTAL_PAGE && isVertical) {
+        if (existingFragment != null) {
+            fragment.restorePageIfNotLoaded(state.currentPage)
+        }
+        if (lastViewMode == ReaderViewMode.HORIZONTAL_PAGE && existingFragment != null) {
             fragment.scrollToPage(state.currentPage)
         }
         lastViewMode = state.viewMode

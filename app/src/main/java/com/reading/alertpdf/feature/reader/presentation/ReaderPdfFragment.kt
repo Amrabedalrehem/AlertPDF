@@ -47,9 +47,21 @@ class ReaderPdfFragment : PdfViewerFragment() {
         isTextSearchActive = !isTextSearchActive
     }
 
+    internal fun restorePageIfNotLoaded(page: Int) {
+        if (contentLoaded) return
+        if (pageToRestore == null) {
+            pageToRestore = page
+            restored = page <= 0
+        }
+    }
+
     internal fun scrollToPage(page: Int) {
-        val view = readerPdfView ?: return
-        if (!contentLoaded) return
+        val view = readerPdfView
+        if (view == null || !contentLoaded) {
+            pageToRestore = page
+            restored = page <= 0
+            return
+        }
         view.scrollToPage(page)
     }
 
@@ -184,6 +196,7 @@ class ReaderPdfFragment : PdfViewerFragment() {
     override fun onDestroyView() {
         readerPdfView = null
         contentLoaded = false
+        restored = false
         lastZoomLevel = null
         super.onDestroyView()
     }

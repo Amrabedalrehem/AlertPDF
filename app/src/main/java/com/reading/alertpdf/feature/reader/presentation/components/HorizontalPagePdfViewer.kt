@@ -5,6 +5,7 @@ import android.graphics.Color
 import android.graphics.PointF
 import android.graphics.RectF
 import android.graphics.pdf.PdfRenderer
+import android.net.Uri
 import android.os.ParcelFileDescriptor
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
@@ -15,8 +16,11 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.pager.HorizontalPager
@@ -36,6 +40,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -53,11 +58,13 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.core.graphics.createBitmap
 import androidx.pdf.PdfDocument
+import androidx.pdf.SandboxedPdfLoader
 import androidx.pdf.content.PdfPageTextContent
 import com.reading.alertpdf.R
 import com.reading.alertpdf.feature.comment.domain.model.BookComment
@@ -102,10 +109,30 @@ internal fun HorizontalPagePdfViewer(
         pageCount = { safePageCount }
     )
 
+    val context = LocalContext.current
     val rendererHolder = remember(filePath) { PdfRendererHolder(filePath) }
-    DisposableEffect(rendererHolder) {
-        onDispose { rendererHolder.close() }
+    var localPdfDocument by remember(filePath) { mutableStateOf<PdfDocument?>(null) }
+
+    LaunchedEffect(filePath, pdfDocument) {
+        if (pdfDocument == null && localPdfDocument == null) {
+            val file = File(filePath)
+            if (file.exists()) {
+                localPdfDocument = runCatching {
+                    SandboxedPdfLoader(context).openDocument(Uri.fromFile(file), null)
+                }.getOrNull()
+            }
+        }
     }
+
+    DisposableEffect(rendererHolder) {
+        onDispose {
+            rendererHolder.close()
+            runCatching { localPdfDocument?.close() }
+            localPdfDocument = null
+        }
+    }
+
+    val effectivePdfDocument = pdfDocument ?: localPdfDocument
 
     LaunchedEffect(pagerState.currentPage) {
         onPageChanged(pagerState.currentPage)
@@ -128,7 +155,7 @@ internal fun HorizontalPagePdfViewer(
         PdfPageBitmap(
             rendererHolder = rendererHolder,
             pageIndex = pageIndex,
-            pdfDocument = pdfDocument,
+            pdfDocument = effectivePdfDocument,
             highlights = highlights,
             comments = comments,
             onHighlightRequested = onHighlightRequested,
@@ -166,6 +193,8 @@ private fun PdfPageBitmap(
         var renderedPage by remember(pageIndex, targetWidthPx) {
             mutableStateOf<RenderedPdfPage?>(null)
         }
+        var renderFailed by remember(pageIndex, targetWidthPx) { mutableStateOf(false) }
+        var retryKey by remember(pageIndex, targetWidthPx) { mutableIntStateOf(0) }
         var zoomed by remember(pageIndex) { mutableStateOf(false) }
         var scale by remember(pageIndex) { mutableFloatStateOf(1f) }
         var activeSelection by remember(pageIndex) { mutableStateOf<ActiveTextSelection?>(null) }
@@ -176,12 +205,30 @@ private fun PdfPageBitmap(
         val latestOnHighlightClick by rememberUpdatedState(onHighlightClick)
         val latestOnCommentRequested by rememberUpdatedState(onCommentRequested)
 
-        LaunchedEffect(rendererHolder, pageIndex, targetWidthPx) {
-            renderedPage = rendererHolder.renderPage(pageIndex, targetWidthPx)
+        LaunchedEffect(rendererHolder, pageIndex, targetWidthPx, retryKey) {
+            renderFailed = false
+            val page = rendererHolder.renderPage(pageIndex, targetWidthPx)
+            renderedPage = page
+            renderFailed = page == null
         }
 
         val currentPage = renderedPage
-        if (currentPage == null) {
+        if (renderFailed) {
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center
+            ) {
+                Text(
+                    text = stringResource(R.string.reader_error_load),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Spacer(modifier = Modifier.height(Dimens.SpaceSm))
+                TextButton(onClick = { retryKey++ }) {
+                    Text(stringResource(R.string.library_retry))
+                }
+            }
+        } else if (currentPage == null) {
             CircularProgressIndicator()
         } else {
             val pdfWidth = currentPage.pageWidthPoints.toFloat().coerceAtLeast(1f)
